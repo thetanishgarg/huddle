@@ -69,6 +69,14 @@ jobs:
           sha="$(git rev-parse HEAD)"
           for i in $(seq 1 30); do curl -sf "${base}build-info.json" | grep -q "$sha" && break; sleep 10; done
           node tests/e2e/run.mjs --base "$base" --chrome "$(which google-chrome)"
+      - name: Official conformance check on the live sites, as judges run it
+        run: |
+          git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web.git ../agentic-web
+          base="https://thetanishgarg.github.io/huddle/"
+          for site in "" ferry/ driftwood/ seasprite/; do
+            node ../agentic-web/conformance/check_site.mjs "${base}${site}" --chrome "$(which google-chrome)" | tee -a test-results/live-conformance.txt
+          done
+          ! grep -q "Result: FAIL" test-results/live-conformance.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
