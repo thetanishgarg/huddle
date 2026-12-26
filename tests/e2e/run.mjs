@@ -1,12 +1,16 @@
 #!/usr/bin/env node
-// Browser test of the whole Huddle flow across the four sites, with the fake LLM.
+// Browser test of the whole Huddle flow across the four sites, with the scripted demo
+// model, pressed into use the way a visitor would: the "Use the scripted demo model" button.
 //
 //   node scripts/build.mjs --target local
 //   node scripts/serve-local.mjs &           # the four sites on 8080-8083
 //   npm install --no-save playwright-core
-//   node tests/e2e/run.mjs [--chrome /path/to/chrome] [--headed]
+//   node tests/e2e/run.mjs [--chrome /path/to/chrome] [--headed] [--base URL]
 //
-// It opens Huddle in Chrome, points the assistant at the fake LLM, then plays the demo:
+// With --base it tests a deployed Huddle instead, such as the GitHub Pages site, where
+// the sellers live under the same origin (so no consent cards) and today is not pinned.
+//
+// It opens Huddle in Chrome, connects the scripted demo model, then plays the demo:
 // plan Friday (the ferry can't seat four), take the suggested Saturday (one friend is
 // over budget), send the bids (Driftwood accepts, Sea Sprite counters), lock the deal
 // with every friend's approval, and book with all three sellers in their own windows.
@@ -17,17 +21,21 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
-import { startFakeLlm } from "./fake-llm.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SHOTS = path.join(ROOT, "test-results");
-const HUDDLE = "http://127.0.0.1:8080/";
-const SELLER_ORIGINS = ["http://127.0.0.1:8081", "http://127.0.0.1:8082", "http://127.0.0.1:8083"];
 const BUDGETS = ["7500", "6000", "6800", "9000"];
 const args = process.argv.slice(2);
 const chromePath = args.includes("--chrome") ? args[args.indexOf("--chrome") + 1] : process.env.CHROME;
-
-const { server, model } = startFakeLlm(9099);
+const LIVE = args.includes("--base");
+const HUDDLE = LIVE ? new URL(args[args.indexOf("--base") + 1]).href : "http://127.0.0.1:8080/";
+// Each seller site's folder.
+const SELLERS = LIVE
+  ? ["ferry/", "driftwood/", "seasprite/"].map((folder) => new URL(folder, HUDDLE).href)
+  : ["http://127.0.0.1:8081/", "http://127.0.0.1:8082/", "http://127.0.0.1:8083/"];
+// Partners on Huddle's own origin get no consent card, as the runtime asks only for
+// another origin.
+const CROSS_ORIGIN = SELLERS.every((seller) => new URL(seller).origin !== new URL(HUDDLE).origin);
 await mkdir(SHOTS, { recursive: true });
 const browser = await chromium.launch({ headless: !args.includes("--headed"), ...(chromePath ? { executablePath: chromePath } : { channel: "chrome" }) });
 const context = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
@@ -42,8 +50,7 @@ page.on("console", (message) => {
 const sellerContacts = [];
 let allowed = 0;
 context.on("request", (request) => {
-  const origin = new URL(request.url()).origin;
-  if (SELLER_ORIGINS.includes(origin)) {
+  if (SELLERS.some((seller) => request.url().startsWith(seller))) {
     sellerContacts.push({ url: request.url(), allowedSoFar: allowed });
   }
 });
@@ -116,13 +123,16 @@ async function say(text, windows = 0) {
 }
 
 try {
-  // The page pins today, so the demo's dates are fixed whatever day CI runs.
-  await page.addInitScript(() => {
-    globalThis.HUDDLE_TODAY = "2027-01-11";
-  });
-  await context.addInitScript(() => {
-    globalThis.HUDDLE_TODAY = "2027-01-11";
-  });
+  // The local run pins today, so the demo's dates are fixed whatever day CI runs. The
+  // story's prices only depend on weekdays, so a live run checks the same totals.
+  if (!LIVE) {
+    await page.addInitScript(() => {
+      globalThis.HUDDLE_TODAY = "2027-01-11";
+    });
+    await context.addInitScript(() => {
+      globalThis.HUDDLE_TODAY = "2027-01-11";
+    });
+  }
   await page.goto(HUDDLE);
   await page.waitForSelector("#friends .friend");
   assert.equal(await page.locator("#friends .friend").count(), 4);
@@ -132,26 +142,21 @@ try {
   }
   await shot("01-start");
 
-  // Point the assistant at the fake provider, as a visitor would in the settings.
-  await page.locator("details.ns-settings").evaluate((details) => {
-    details.open = true;
-  });
-  await page.locator("details.ns-settings-advanced").evaluate((details) => {
-    details.open = true;
-  });
-  await page.fill("#ns-router", "http://127.0.0.1:9099/v1");
-  await page.fill("#ns-model", "fake-model");
-  await page.fill("#ns-key", "test-key-not-real");
-  await page.click("#ns-apply");
+  // Connect the scripted demo model, as a visitor without a key would.
+  await page.click("#use-demo-model");
+  await page.waitForSelector("#demo-model.on", { timeout: 30000 });
   await page.waitForFunction(() => !document.querySelector(".ns-llmbadge.error"), null, { timeout: 15000 });
   await page.waitForTimeout(1000);
+  await shot("01b-demo-model-on");
   assert.equal(sellerContacts.length, 0, "no seller site is contacted before the visitor allows it");
 
   const first = await say("Plan our Lantern Isle weekend, this Friday to Sunday.");
   assert.match(first, /Lantern Ferry/);
   assert.match(first, /Sat/);
-  assert.equal(allowed, 3, "one consent card per seller");
-  assert.ok(sellerContacts.every((contact) => contact.allowedSoFar > 0), "every seller request came after a consent");
+  if (CROSS_ORIGIN) {
+    assert.equal(allowed, 3, "one consent card per seller");
+    assert.ok(sellerContacts.every((contact) => contact.allowedSoFar > 0), "every seller request came after a consent");
+  }
   await page.waitForSelector(".round-unavailable");
   await shot("02-round1-unavailable");
 
@@ -180,12 +185,13 @@ try {
   await shot("06-booked");
 
   // Each seller's own page shows the booking, made in its own window.
-  for (const origin of SELLER_ORIGINS) {
+  const model = await page.evaluate(() => ({ requests: globalThis.__huddleScriptedModel?.requests || [] }));
+  for (const [index, address] of SELLERS.entries()) {
     const seller = await context.newPage();
-    await seller.goto(`${origin}/`);
+    await seller.goto(address);
     await seller.waitForSelector("#bookings-list li");
     assert.match(await seller.locator("#bookings-list").innerText(), /(LF|DS|SS)-[0-9A-Z]{4}/);
-    await seller.screenshot({ path: path.join(SHOTS, `seller-${new URL(origin).port}.png`), fullPage: true });
+    await seller.screenshot({ path: path.join(SHOTS, `seller-${index + 1}.png`), fullPage: true });
     await seller.close();
   }
 
@@ -195,8 +201,9 @@ try {
       assert.ok(!new RegExp(`[^0-9,]${budget}[^0-9,]`).test(raw), `a model request held budget ${budget}`);
     }
   }
+  assert.ok(model.requests.length > 10, "the scripted demo model answered the turns");
   const sellerRuns = model.requests.filter((raw) => !raw.includes("planner on the Huddle website")).length;
-  console.log(`E2E PASS: ${model.requests.length} model requests (${sellerRuns} by seller desks), ${allowed} consents, 3 bookings.`);
+  console.log(`E2E PASS on ${HUDDLE}: ${model.requests.length} model requests (${sellerRuns} by seller desks), ${allowed} consents, 3 bookings.`);
   await writeFile(path.join(SHOTS, "summary.json"), JSON.stringify({ result: "PASS", modelRequests: model.requests.length, consents: allowed, consoleErrors }, null, 2));
 } catch (error) {
   await shot("failure").catch(() => {});
@@ -206,5 +213,4 @@ try {
   process.exitCode = 1;
 } finally {
   await browser.close();
-  server.close();
 }

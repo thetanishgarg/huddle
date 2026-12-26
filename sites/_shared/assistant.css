@@ -93,3 +93,10 @@ body > dialog button { margin-right: 8px; }
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }
 }
+
+/* The scripted demo model's offer, and its label while it answers. */
+.demo-model { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 12px 0; padding: 14px 18px; border: 1px dashed var(--line-strong); border-radius: 12px; background: var(--paper-alt); }
+.demo-model p { margin: 0; flex: 1 1 420px; }
+.demo-model.on { border-style: solid; border-color: var(--focus); background: #fffbeb; }
+.demo-model button { padding: 10px 16px; border: 0; border-radius: 8px; background: var(--brand-strong); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.demo-model button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

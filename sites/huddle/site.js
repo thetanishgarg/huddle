@@ -5,6 +5,7 @@ import { App, SELLERS } from "./js/huddle-page.js";
 import { view } from "./js/huddle-view.js";
 
 AssistantMount.GREETING = "Hi! I'm Huddle. Your four friends have sealed their private briefs on this page. Tell me when you'd like to go to Lantern Isle, or press “Plan our weekend”, and I'll get offers from the ferry, the guesthouse and the scooter rental. A fixed set of rules, not me, decides what fits everyone.";
+AssistantMount.DEMO_MODEL = true;
 AssistantMount.DIALOGS = {
   lock_trip: {
     title: "Lock this deal for the group?",

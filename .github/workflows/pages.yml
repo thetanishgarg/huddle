@@ -51,3 +51,26 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Plays the whole demo on the deployed site with the scripted demo model, in Chrome,
+  # and keeps the screenshots as an artifact.
+  live-check:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright-core@1.49.1
+      - name: Wait for the new version, then test it
+        run: |
+          base="https://thetanishgarg.github.io/huddle/"
+          sha="$(git rev-parse HEAD)"
+          for i in $(seq 1 30); do curl -sf "${base}build-info.json" | grep -q "$sha" && break; sleep 10; done
+          node tests/e2e/run.mjs --base "$base" --chrome "$(which google-chrome)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-check
+          path: test-results/

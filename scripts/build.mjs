@@ -157,7 +157,7 @@ for (const site of order) {
   }
   await buildSite(site, path.join(dist, target[site].dir), values, check);
 }
-await writeFile(path.join(dist, "build-info.json"), JSON.stringify({ target: name, built: values.BUILT_AT, sites: Object.fromEntries(Object.keys(SITES).map((site) => [site, target[site].url])) }, null, 2));
+await writeFile(path.join(dist, "build-info.json"), JSON.stringify({ target: name, built: values.BUILT_AT, commit: process.env.GITHUB_SHA || "", sites: Object.fromEntries(Object.keys(SITES).map((site) => [site, target[site].url])) }, null, 2));
 console.log(`Built ${name} into ${path.relative(ROOT, dist)}`);
 try {
   await stat(path.join(dist, ".nojekyll"));
