@@ -70,6 +70,8 @@ async function say(text, windows = 0) {
   const before = await page.locator(answers).count();
   await page.fill("#ns-input", text);
   await page.click("#ns-send");
+  // Wait for the runtime to start the turn, so an earlier message is never read as the answer.
+  await page.waitForSelector("[data-turn-active='true'], #ns-msgs .ns-turn-status", { timeout: 15000 });
   const deadline = Date.now() + 120000;
   let opened = 0;
   for (;;) {
@@ -142,6 +144,7 @@ try {
   await page.fill("#ns-key", "test-key-not-real");
   await page.click("#ns-apply");
   await page.waitForFunction(() => !document.querySelector(".ns-llmbadge.error"), null, { timeout: 15000 });
+  await page.waitForTimeout(1000);
   assert.equal(sellerContacts.length, 0, "no seller site is contacted before the visitor allows it");
 
   const first = await say("Plan our Lantern Isle weekend, this Friday to Sunday.");
