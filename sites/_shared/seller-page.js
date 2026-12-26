@@ -52,11 +52,31 @@ export class SellerPage {
     this.renderFacts();
     this.buildQuoteForm();
     this.renderBookings();
+    this.showLinkedOffer();
     document.querySelector("#clear-bookings")?.addEventListener("click", () => {
       this.ledger.clear();
       this.renderBookings();
       this.renderFacts();
     });
+  }
+
+  /**
+   * Show the offer named in the page's address, as when Huddle links a visitor here
+   * with ?offer=<code> to book it on this site.
+   */
+  showLinkedOffer() {
+    const code = new URLSearchParams(location.search).get("offer");
+    if (!code) {
+      return;
+    }
+    const check = this.rules.checkBooking(code, this.ledger);
+    const panel = document.querySelector("#offer-panel");
+    if (!check.ok) {
+      panel.hidden = false;
+      panel.replaceChildren(SellerPage.el("h3", "That offer can't be booked"), SellerPage.el("p", check.reason));
+      return;
+    }
+    this.showOffer({ available: true, offerCode: check.offer.code, total: `₹${check.offer.total}`, decision: "The offer your group agreed on Huddle.", lines: check.lines });
   }
 
   /**

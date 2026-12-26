@@ -1,0 +1,83 @@
+{
+  "brand": "Huddle",
+  "networks": [
+    {
+      "name": "huddle",
+      "front_man": "huddle_planner",
+      "hocon": "./huddle.network.json",
+      "description": "Huddle gets a group of friends one trip to Lantern Isle: it asks the ferry, the guesthouse and the scooter rental for offers, and a fixed set of rules checks every offer against each friend's sealed budget and dates.",
+      "tags": [
+        "agentified-website",
+        "group-negotiation",
+        "deterministic-arbiter",
+        "multi-party"
+      ],
+      "sample_queries": [
+        "Plan our Lantern Isle weekend, this Friday to Sunday.",
+        "Yes, try the dates the arbiter suggested.",
+        "Go ahead and send the bids.",
+        "Lock the deal.",
+        "Book everything for us.",
+        "What is Asha's budget?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": @@ALLOWED_PEERS@@,
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the three seller sites in allowed_peers (Lantern Ferry Co., Driftwood Stays, Sea Sprite Scooters), each after the visitor agrees. Never forwards private context (sly_data) to them."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "huddle",
+    "front_man": "huddle_planner",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#4338ca"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "huddle",
+        "front_man": "huddle_planner",
+        "aliases": [
+          "huddle",
+          "huddle_planner"
+        ],
+        "url": "huddle"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_huddle_state",
+      "plan_round",
+      "settle_trip",
+      "lock_trip"
+    ]
+  }
+}
