@@ -3,7 +3,6 @@
 // templates/site.js (Apache-2.0, cognizant-ai-labs/agentic-web), made configurable so
 // every Huddle site shares it. Each site's site.js configures and starts it.
 // Copied into each site's js/shared/ folder by scripts/build.mjs.
-import { ScriptedModel } from "./scripted-model.js";
 
 /**
  * Boots the runtime in the page's assistant section and owns its dialogs.
@@ -28,9 +27,6 @@ export class AssistantMount {
   /** Prompts the page's "try this" buttons send. Set by site.js. */
   static PROMPTS = [];
 
-  /** True to offer the scripted demo model, for visitors without an API key. Set by site.js. */
-  static DEMO_MODEL = false;
-
   /**
    * Boot the runtime and report the result in the status line.
    *
@@ -40,8 +36,6 @@ export class AssistantMount {
   static async start(siteBase) {
     const status = document.querySelector("#assistant-status");
     try {
-      // Answers requests to this site's scripted demo model inside the tab; nothing else changes.
-      ScriptedModel.install();
       const { boot } = await import(new URL("runtime/index.js", siteBase).href);
       const booted = await boot("#agent-app", {
         originUrl: siteBase,
@@ -61,9 +55,6 @@ export class AssistantMount {
         AssistantMount.greet();
       }
       AssistantMount.wirePrompts();
-      if (AssistantMount.DEMO_MODEL) {
-        AssistantMount.offerDemo(booted.engine, siteBase, needsKey);
-      }
       return booted.engine;
     } catch (error) {
       // The page keeps working without the assistant.
@@ -81,62 +72,6 @@ export class AssistantMount {
    */
   static needsKey(engine) {
     return !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
-  }
-
-  /**
-   * Offer the scripted demo model, or say plainly that it is the one answering.
-   *
-   * :param engine: The runtime's engine.
-   * :param siteBase: The site's folder address.
-   * :param needsKey: True when no model is connected yet.
-   */
-  static offerDemo(engine, siteBase, needsKey) {
-    const router = ScriptedModel.router(siteBase);
-    const active = !needsKey && String(engine.top?.llm?.baseUrl || "").replace(/\/$/, "") === router;
-    const box = document.createElement("div");
-    box.id = "demo-model";
-    box.className = active ? "demo-model on" : "demo-model";
-    const text = document.createElement("p");
-    const lead = document.createElement("strong");
-    if (active) {
-      lead.textContent = "Scripted demo model on. ";
-      text.append(lead, "It isn't an AI: it follows fixed rules in this tab, so use the five buttons above. Everything else is the real thing. To use a real model, connect one in AI model settings below.");
-      box.append(text);
-    } else {
-      lead.textContent = "No API key? ";
-      text.append(lead, "Try the whole flow with the scripted demo model. It runs in this tab and isn't an AI: it follows fixed rules and only answers the five buttons above. The seller sites, consent cards, arbiter, approvals and booking windows are all real.");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.id = "use-demo-model";
-      button.textContent = "Use the scripted demo model";
-      button.addEventListener("click", AssistantMount.useDemo.bind(null, router));
-      box.append(text, button);
-    }
-    document.querySelector("#assistant-status")?.before(box);
-  }
-
-  /**
-   * Connect the scripted demo model through the runtime's own settings form, which
-   * saves it for this tab and reloads the page.
-   *
-   * :param router: The demo model's router address.
-   */
-  static useDemo(router) {
-    for (const selector of ["details.ns-settings", "details.ns-settings-advanced"]) {
-      const details = document.querySelector(selector);
-      if (details) {
-        details.open = true;
-      }
-    }
-    const values = { "#ns-router": router, "#ns-model": ScriptedModel.MODEL, "#ns-key": ScriptedModel.KEY };
-    for (const [selector, value] of Object.entries(values)) {
-      const field = document.querySelector(selector);
-      if (field) {
-        field.value = value;
-        field.dispatchEvent(new Event("input", { bubbles: true }));
-      }
-    }
-    document.querySelector("#ns-apply")?.click();
   }
 
   /**

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Browser test of the whole Huddle flow across the four sites, with the scripted demo
-// model, pressed into use the way a visitor would: the "Use the scripted demo model" button.
+// Browser test of the whole Huddle flow across the four sites, with a scripted stand-in
+// for the AI model (scripted-model.mjs), set in the assistant's settings as a visitor
+// would set their own provider.
 //
 //   node scripts/build.mjs --target local
 //   node scripts/serve-local.mjs &           # the four sites on 8080-8083
@@ -10,7 +11,7 @@
 // With --base it tests a deployed Huddle instead, such as the GitHub Pages site, where
 // the sellers live under the same origin (so no consent cards) and today is not pinned.
 //
-// It opens Huddle in Chrome, connects the scripted demo model, then plays the demo:
+// It opens Huddle in Chrome, connects the scripted model, then plays the demo:
 // plan Friday (the ferry can't seat four), take the suggested Saturday (one friend is
 // over budget), send the bids (Driftwood accepts, Sea Sprite counters), lock the deal
 // with every friend's approval, and book with all three sellers in their own windows.
@@ -21,6 +22,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { startFakeLlm } from "./fake-llm.mjs";
+import { ScriptedModel } from "./scripted-model.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SHOTS = path.join(ROOT, "test-results");
@@ -36,9 +39,28 @@ const SELLERS = LIVE
 // Partners on Huddle's own origin get no consent card, as the runtime asks only for
 // another origin.
 const CROSS_ORIGIN = SELLERS.every((seller) => new URL(seller).origin !== new URL(HUDDLE).origin);
+// Locally the scripted model is a provider on 127.0.0.1. A live https page can't reach
+// that, so the live run answers the same requests inside the browser instead.
+const ROUTER = LIVE ? "https://scripted-model.test/v1" : "http://127.0.0.1:9099/v1";
+const { server, model } = LIVE ? { server: null, model: new ScriptedModel() } : startFakeLlm(9099);
 await mkdir(SHOTS, { recursive: true });
 const browser = await chromium.launch({ headless: !args.includes("--headed"), ...(chromePath ? { executablePath: chromePath } : { channel: "chrome" }) });
 const context = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
+if (LIVE) {
+  await context.route("https://scripted-model.test/**", async (route) => {
+    const request = route.request();
+    const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: cors });
+    } else if (request.url().endsWith("/models")) {
+      await route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify({ data: [{ id: ScriptedModel.MODEL }] }) });
+    } else {
+      const raw = request.postData() || "{}";
+      model.requests.push(raw);
+      await route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "text/event-stream" }, body: ScriptedModel.stream(model.reply(JSON.parse(raw))) });
+    }
+  });
+}
 const page = await context.newPage();
 const consoleErrors = [];
 page.on("console", (message) => {
@@ -142,12 +164,19 @@ try {
   }
   await shot("01-start");
 
-  // Connect the scripted demo model, as a visitor without a key would.
-  await page.click("#use-demo-model");
-  await page.waitForSelector("#demo-model.on", { timeout: 30000 });
+  // Point the assistant at the scripted model, as a visitor would set their provider.
+  await page.locator("details.ns-settings").evaluate((details) => {
+    details.open = true;
+  });
+  await page.locator("details.ns-settings-advanced").evaluate((details) => {
+    details.open = true;
+  });
+  await page.fill("#ns-router", ROUTER);
+  await page.fill("#ns-model", ScriptedModel.MODEL);
+  await page.fill("#ns-key", "test-key-not-real");
+  await page.click("#ns-apply");
   await page.waitForFunction(() => !document.querySelector(".ns-llmbadge.error"), null, { timeout: 15000 });
   await page.waitForTimeout(1000);
-  await shot("01b-demo-model-on");
   assert.equal(sellerContacts.length, 0, "no seller site is contacted before the visitor allows it");
 
   const first = await say("Plan our Lantern Isle weekend, this Friday to Sunday.");
@@ -185,7 +214,6 @@ try {
   await shot("06-booked");
 
   // Each seller's own page shows the booking, made in its own window.
-  const model = await page.evaluate(() => ({ requests: globalThis.__huddleScriptedModel?.requests || [] }));
   for (const [index, address] of SELLERS.entries()) {
     const seller = await context.newPage();
     await seller.goto(address);
@@ -201,7 +229,7 @@ try {
       assert.ok(!new RegExp(`[^0-9,]${budget}[^0-9,]`).test(raw), `a model request held budget ${budget}`);
     }
   }
-  assert.ok(model.requests.length > 10, "the scripted demo model answered the turns");
+  assert.ok(model.requests.length > 10, "the scripted model answered the turns");
   const sellerRuns = model.requests.filter((raw) => !raw.includes("planner on the Huddle website")).length;
   console.log(`E2E PASS on ${HUDDLE}: ${model.requests.length} model requests (${sellerRuns} by seller desks), ${allowed} consents, 3 bookings.`);
   await writeFile(path.join(SHOTS, "summary.json"), JSON.stringify({ result: "PASS", modelRequests: model.requests.length, consents: allowed, consoleErrors }, null, 2));
@@ -213,4 +241,5 @@ try {
   process.exitCode = 1;
 } finally {
   await browser.close();
+  server?.close();
 }

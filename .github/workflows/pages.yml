@@ -52,7 +52,7 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
-  # Plays the whole demo on the deployed site with the scripted demo model, in Chrome,
+  # Plays the whole demo on the deployed site with the scripted stand-in model, in Chrome,
   # and keeps the screenshots as an artifact.
   live-check:
     needs: deploy

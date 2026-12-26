@@ -1,8 +1,8 @@
-// The scripted demo model (sites/_shared/scripted-model.js) served over HTTP, as an
-// OpenAI-compatible provider on 127.0.0.1. The browser test uses the in-page demo model
-// instead; this server is for trying the local sites with a provider URL of its own.
+// The scripted test model (scripted-model.mjs) served over HTTP, as an
+// OpenAI-compatible provider on 127.0.0.1, for the local browser test.
+// (The live run answers the same requests by routing them in the browser.)
 import http from "node:http";
-import { ScriptedModel } from "../../sites/_shared/scripted-model.js";
+import { ScriptedModel } from "./scripted-model.mjs";
 
 /**
  * Start the fake provider.

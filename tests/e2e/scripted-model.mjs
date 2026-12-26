@@ -1,14 +1,8 @@
-// The scripted demo model: a stand-in for an AI model, so anyone can try the whole
-// Huddle flow on the live site without an API key. It is not an AI. It plays Huddle's
-// planner and the three seller desks by fixed rules, the way their instructions ask, and
-// it only follows the five prompt buttons on Huddle's page. Everything else is real: the
-// runtime, the partner calls to the seller networks, the consent cards, the arbiter, the
-// approvals and the booking windows.
-//
-// It runs inside the visitor's own browser tab. install() answers the runtime's model
-// requests to <site>/demo-model/v1/ (the OpenAI chat completions API, streamed), so
-// nothing is sent anywhere. The browser test uses the same module.
-// Copied into each site's js/shared/ folder by scripts/build.mjs.
+// A scripted stand-in for an AI model, for the browser test only. It is not part of any
+// site. It plays Huddle's planner and the three seller desks by fixed rules, the way
+// their instructions ask, so the test drives the real pages, partner calls, consent
+// cards, dialogs and booking windows exactly as a real model would, but every run is the
+// same. It records every request, so the test can check that no budget reached a model.
 
 const CODE = /HUD1-[A-Z]+-[A-Z0-9]+-[A-Z0-9]+-[A-Z0-9]+-[QACX]\d{1,7}-[0-9A-Z]{4}/gi;
 
@@ -179,44 +173,9 @@ export class ScriptedModel {
   }
 }
 
-/** The model name shown in the settings. */
-ScriptedModel.MODEL = "huddle-scripted-demo";
-/** Any non-empty key other than "demo" lets the runtime start. It is never sent anywhere. */
-ScriptedModel.KEY = "scripted-demo-no-key";
-/** The path the runtime calls, under the site's own address. */
-ScriptedModel.PATH = "demo-model/v1";
-ScriptedModel.HELP = "I'm the scripted demo model, not an AI, so I only follow the five buttons above the chat: Plan our weekend, Try the suggested dates, Send the bids, Lock the deal and Book everything. To chat freely, connect a real model in AI model settings.";
-
-/**
- * The demo model's router address for a site.
- *
- * :param siteBase: The site's folder address.
- * :return: The router address, ending in /demo-model/v1.
- */
-ScriptedModel.router = (siteBase) => new URL(ScriptedModel.PATH, siteBase).href;
-
-/**
- * True for a request to the demo model on this page's own origin.
- *
- * :param url: The request address.
- * :param origin: This page's origin.
- * :return: "chat", "models" or "".
- */
-ScriptedModel.route = (url, origin) => {
-  let parsed;
-  try {
-    parsed = new URL(url, origin);
-  } catch {
-    return "";
-  }
-  if (parsed.origin !== origin) {
-    return "";
-  }
-  if (parsed.pathname.endsWith(`/${ScriptedModel.PATH}/chat/completions`)) {
-    return "chat";
-  }
-  return parsed.pathname.endsWith(`/${ScriptedModel.PATH}/models`) ? "models" : "";
-};
+/** The model name the test sets. */
+ScriptedModel.MODEL = "scripted-test-model";
+ScriptedModel.HELP = "I only follow the five prompt buttons.";
 
 /**
  * The streamed reply, as the chat completions API sends it.
@@ -237,37 +196,4 @@ ScriptedModel.stream = (reply) => {
     text += chunk({}, "stop");
   }
   return `${text}data: [DONE]\n\n`;
-};
-
-/**
- * Answer the runtime's requests to the demo model inside this page. Requests to any
- * other address go out as usual. Safe to call more than once.
- *
- * :param scope: The page's global object.
- * :return: The model, which records each request body.
- */
-ScriptedModel.install = (scope = globalThis) => {
-  if (scope.__huddleScriptedModel) {
-    return scope.__huddleScriptedModel;
-  }
-  const model = new ScriptedModel();
-  const realFetch = scope.fetch.bind(scope);
-  scope.fetch = async (input, init = {}) => {
-    const url = typeof input === "string" ? input : input?.url || String(input);
-    const kind = ScriptedModel.route(url, scope.location.origin);
-    if (!kind) {
-      return realFetch(input, init);
-    }
-    if (kind === "models") {
-      return new Response(JSON.stringify({ data: [{ id: ScriptedModel.MODEL }] }), { headers: { "Content-Type": "application/json" } });
-    }
-    const raw = typeof init.body === "string" ? init.body : await new Request(input, init).text();
-    model.requests.push(raw);
-    // A short pause, so the chat shows each step as it happens.
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    const reply = model.reply(JSON.parse(raw || "{}"));
-    return new Response(ScriptedModel.stream(reply), { headers: { "Content-Type": "text/event-stream" } });
-  };
-  scope.__huddleScriptedModel = model;
-  return model;
 };

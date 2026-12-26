@@ -14,19 +14,20 @@ on the [agentic web MVP spec](https://github.com/cognizant-ai-labs/agentic-web).
 
 | | |
 | --- | --- |
-| Live demo | Huddle: `https://thetanishgarg.github.io/huddle/` (once Pages is on) |
+| Live demo | Huddle: https://thetanishgarg.github.io/huddle/ |
 | Seller sites | `/ferry/`, `/driftwood/`, `/seasprite/` under the same address |
 | Conformance | All four sites **PASS** the challenge's `check_site.mjs` (files and page), in CI |
-| Tests | 43 Node tests with the real runtime, plus a browser test of the whole flow |
+| Tests | 41 Node tests with the real runtime, plus a browser test of the whole flow |
 | License | Apache 2.0 |
 
 ## Try it in 3 steps
 
-1. **Connect a model.** No key? Press *Use the scripted demo model*: it runs in your tab,
-   isn't an AI, and only follows the five prompt buttons, but everything else is real.
-   With a key, open *AI model settings* in the chat and press *Connect with OpenRouter*,
-   or paste an Otari key (the default router), or any OpenAI-compatible key with its
-   provider URL. Your key stays in your browser and goes only to that provider.
+1. **Connect a model with your own key.** In the chat, open *AI model settings* and
+   paste a key, then press *Save and start*. Keys from Groq (`gsk_…`), OpenAI, Google AI
+   Studio, Anthropic, OpenRouter and Otari are recognised and fill in their provider and
+   a tool-calling model by themselves; *Connect with OpenRouter* gets a key without
+   pasting; any other OpenAI-compatible provider works with its URL and model under
+   *Advanced*. The key stays in your browser and goes only to that provider.
 2. **Press "Plan our weekend".** Allow each seller on its consent card.
 3. **Watch the board**, then press the next prompt: *Try the suggested dates*, *Send the
    bids*, *Lock the deal*, *Book everything*.
@@ -104,8 +105,8 @@ flowchart LR
   no model on either side sees the budgets (`sites/huddle/bridge/bridge-actions.js`).
 - **Conformance in CI.** Every push and every day, CI clones the challenge repository and
   runs `conformance/check_site.mjs` on all four sites with Chrome: files and page check,
-  all PASS. A browser test plays the whole demo with the scripted demo model, locally and on the
-  live site.
+  all PASS. A browser test plays the whole demo with a scripted stand-in model, locally and on
+  the live site after each deploy.
 
 ### Design
 
@@ -143,7 +144,7 @@ settles the deal. The seller kit (`sites/_shared/`) makes any small business's s
 Needs Node.js 22 or newer. No npm packages.
 
 ```shell
-npm test                        # builds dist/local and runs the 43 Node tests
+npm test                        # builds dist/local and runs the 41 Node tests
 node scripts/serve-local.mjs    # Huddle on :8080, ferry :8081, Driftwood :8082, Sea Sprite :8083
 ```
 
@@ -185,8 +186,7 @@ projects from this repository, and build it.
 | `sites/_shared/` | The seller kit and shared modules: dates, offer codes, negotiation, ledger, booking window, assistant mount, styles |
 | `scripts/build.mjs` | Builds every site for a target and runs the skill's `build_network.mjs` |
 | `scripts/serve-local.mjs`, `scripts/conformance.mjs` | Local server; the official check |
-| `tests/` | Node tests; `tests/e2e/` the browser test |
-| `sites/_shared/scripted-model.js` | The scripted demo model that answers in the tab, for visitors without a key |
+| `tests/` | Node tests; `tests/e2e/` the browser test and its scripted stand-in model |
 | `vendor/agentify-website/` | The challenge's skill and runtime, unchanged (Apache 2.0) |
 
 ## Limits, honestly
@@ -199,8 +199,7 @@ projects from this repository, and build it.
 - Planning and settling are `write` actions, which the reference runtime runs without a
   dialog. They only change Huddle's own board. Everything that commits anyone asks first.
 - A real model needs one that makes tool calls. The default is hosted Otari with
-  `alibaba/qwen3.8-flash`, as in the challenge's examples. The scripted demo model is a
-  stand-in for trying the flow, not an AI: it follows fixed rules and the five buttons.
+  `alibaba/qwen3.8-flash`, as in the challenge's examples.
 
 ## Credits
 
