@@ -66,7 +66,8 @@ async function shot(name) {
  * :return: The assistant's last reply text.
  */
 async function say(text, windows = 0) {
-  const before = await page.locator("#ns-msgs .ns-msg.bot").count();
+  const answers = "#ns-msgs .ns-msg.bot:not(.ns-turn-status):not(.ns-consent)";
+  const before = await page.locator(answers).count();
   await page.fill("#ns-input", text);
   await page.click("#ns-send");
   const deadline = Date.now() + 120000;
@@ -101,15 +102,15 @@ async function say(text, windows = 0) {
       await dialog.locator("button", { hasText: "Lock the deal" }).click();
       continue;
     }
-    const busy = await page.locator("#ns-status.busy").count();
-    const replies = await page.locator("#ns-msgs .ns-msg.bot").count();
-    if (!busy && replies > before && !(await page.locator("#ns-send[disabled]").count())) {
+    const running = await page.locator("[data-turn-active='true'], #ns-msgs .ns-turn-status").count();
+    const replies = await page.locator(answers).count();
+    if (!running && replies > before) {
       break;
     }
     await page.waitForTimeout(300);
   }
   assert.equal(opened, windows, `expected ${windows} booking windows for "${text}"`);
-  return (await page.locator("#ns-msgs .ns-msg.bot").last().innerText()).trim();
+  return (await page.locator(answers).last().innerText()).trim();
 }
 
 try {
