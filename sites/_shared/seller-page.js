@@ -4,6 +4,7 @@
 // Copied into each site's js/shared/ folder by scripts/build.mjs.
 import { Ledger } from "./ledger.js";
 import { SellerActions } from "./seller-actions.js";
+import { rupees } from "./money.js";
 
 /**
  * Renders a seller's facts, its offer form and its bookings, and runs its operations.
@@ -76,7 +77,7 @@ export class SellerPage {
       panel.replaceChildren(SellerPage.el("h3", "That offer can't be booked"), SellerPage.el("p", check.reason));
       return;
     }
-    this.showOffer({ available: true, offerCode: check.offer.code, total: `₹${check.offer.total}`, decision: "The offer your group agreed on Huddle.", lines: check.lines });
+    this.showOffer({ available: true, offerCode: check.offer.code, total: rupees(check.offer.total), decision: "The offer your group agreed on Huddle.", lines: check.lines });
   }
 
   /**
@@ -104,7 +105,7 @@ export class SellerPage {
       ...this.rules.facts(this.ledger),
       links: typeof document === "undefined" ? {} : this.links(),
       offerOnThisPage: this.lastOffer,
-      bookingsInThisBrowser: this.ledger.all().map((booking) => ({ reference: booking.reference, code: booking.code, total: `₹${booking.total}` })),
+      bookingsInThisBrowser: this.ledger.all().map((booking) => ({ reference: booking.reference, code: booking.code, total: rupees(booking.total) })),
     };
   }
 
@@ -317,7 +318,7 @@ export class SellerPage {
       return;
     }
     for (const booking of bookings) {
-      list.append(SellerPage.el("li", `${booking.reference}: ₹${booking.total}, offer ${booking.code}`));
+      list.append(SellerPage.el("li", `${booking.reference}: ${rupees(booking.total)}, offer ${booking.code}`));
     }
   }
 }

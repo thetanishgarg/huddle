@@ -11,6 +11,7 @@
 // Budgets never leave this module: results say only whether each friend fits.
 import { Dates } from "./shared/dates.js";
 import { OfferCode } from "./shared/offer-code.js";
+import { rupees } from "./shared/money.js";
 
 /**
  * Decides group trips from private briefs and seller offer codes.
@@ -359,7 +360,7 @@ export class Arbiter {
     if (!over.length) {
       return {
         status: "deal_ready",
-        summary: `Deal ready: ₹${total} for ${briefs.length} friends, ${Dates.short(round.trip.start)} to ${Dates.short(round.trip.end)}. It fits every friend's dates and budget.`,
+        summary: `Deal ready: ${rupees(total)} for ${briefs.length} friends, ${Dates.short(round.trip.start)} to ${Dates.short(round.trip.end)}. It fits every friend's dates and budget.`,
         total: total,
         shares: briefs.map((brief) => ({ id: brief.id, name: brief.name, share: shares[brief.id] })),
         fits: fits,
@@ -370,14 +371,14 @@ export class Arbiter {
     if (!bids) {
       return {
         status: "no_deal",
-        summary: `These offers come to ₹${total}, and no fair discount brings it within ${over.length === 1 ? "one friend's" : `${over.length} friends'`} budget.`,
+        summary: `These offers come to ${rupees(total)}, and no fair discount brings it within ${over.length === 1 ? "one friend's" : `${over.length} friends'`} budget.`,
         suggestion: round.trip.nights > 1 ? `Try ${round.trip.nights - 1} night(s) instead.` : "Try fewer people or another trip.",
         fits: fits,
       };
     }
     return {
       status: "over_budget",
-      summary: `These offers come to ₹${total}. That is over ${over.length === 1 ? "one friend's" : `${over.length} friends'`} budget, so Huddle will bid.`,
+      summary: `These offers come to ${rupees(total)}. That is over ${over.length === 1 ? "one friend's" : `${over.length} friends'`} budget, so Huddle will bid.`,
       fits: fits,
       bids: bids.list,
       requests: bids.requests,

@@ -188,8 +188,8 @@ try {
 
   // No model request ever held a budget.
   for (const raw of model.requests) {
-    for (const budget of BUDGETS) {
-      assert.ok(!new RegExp(`[^0-9]${budget}[^0-9]`).test(raw), `a model request held budget ${budget}`);
+    for (const budget of [...BUDGETS, "7,500", "6,000", "6,800", "9,000"]) {
+      assert.ok(!new RegExp(`[^0-9,]${budget}[^0-9,]`).test(raw), `a model request held budget ${budget}`);
     }
   }
   const sellerRuns = model.requests.filter((raw) => !raw.includes("planner on the Huddle website")).length;

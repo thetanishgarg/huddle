@@ -202,7 +202,7 @@ class HuddleView {
         const tone = { Q: "", A: "good", C: "warn", X: "bad" }[offer.status];
         row.append(
           HuddleView.el("span", { Q: "List price", A: "Bid accepted", C: "Counter-offer", X: "Can't supply" }[offer.status], `badge ${tone}`),
-          HuddleView.el("span", offer.status === "X" ? "—" : HuddleView.rupees(offer.total), "offer-total"),
+          HuddleView.el("span", offer.status === "X" ? "—" : `${HuddleView.rupees(offer.total)}${round.was?.[kind] ? ` (was ${HuddleView.rupees(round.was[kind])})` : ""}`, "offer-total"),
           HuddleView.el("code", offer.code, "offer-code", { title: "HUD1 offer code: every term and the total" }),
         );
       }

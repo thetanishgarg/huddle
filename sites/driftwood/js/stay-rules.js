@@ -4,6 +4,7 @@
 import { Dates } from "./shared/dates.js";
 import { OfferCode } from "./shared/offer-code.js";
 import { Negotiation } from "./shared/negotiation.js";
+import { rupees } from "./shared/money.js";
 
 /**
  * A small guesthouse on Lantern Isle.
@@ -137,8 +138,8 @@ export class StayRules {
         name: room.name,
         sleeps: room.sleeps,
         about: room.about,
-        perNight: `₹${room.nightly}`,
-        fridayOrSaturdayNight: `₹${StayRules.nightPrice(room, Dates.nextWeekday(today, 6))}`,
+        perNight: `${rupees(room.nightly)}`,
+        fridayOrSaturdayNight: `${rupees(StayRules.nightPrice(room, Dates.nextWeekday(today, 6)))}`,
         roomsInHouse: room.units,
       })),
       bookableUntil: Dates.addDays(today, StayRules.BOOKING_WINDOW),
@@ -192,7 +193,7 @@ export class StayRules {
         roomTotal += StayRules.nightPrice(room, iso);
       }
       listTotal += roomTotal * count;
-      lines.push(`${count} × ${room.name} for ${args.nights} nights: ₹${roomTotal} each`);
+      lines.push(`${count} × ${room.name} for ${args.nights} nights: ${rupees(roomTotal)} each`);
     }
     const floor = Math.ceil(listTotal * (1 - StayRules.maxDiscount(args.nights, roomCount)));
     const decision = Negotiation.decide(listTotal, floor, args.bidTotal ?? null);
@@ -200,9 +201,9 @@ export class StayRules {
       ok: true,
       available: true,
       offerCode: OfferCode.encode({ seller: StayRules.ID, terms: terms, status: decision.status, total: decision.total }),
-      total: `₹${decision.total}`,
+      total: `${rupees(decision.total)}`,
       totalRupees: decision.total,
-      listTotal: `₹${listTotal}`,
+      listTotal: `${rupees(listTotal)}`,
       decision: decision.note,
       checkin: Dates.label(args.checkin),
       checkout: Dates.label(Dates.addDays(args.checkin, args.nights)),
@@ -314,7 +315,7 @@ export class StayRules {
       lines: [
         ...again.lines,
         `Check-in ${again.checkin}, check-out ${again.checkout}`,
-        `Total: ₹${offer.total}${offer.status === "Q" ? "" : ` (agreed offer; list price ${again.listTotal})`}`,
+        `Total: ${rupees(offer.total)}${offer.status === "Q" ? "" : ` (agreed offer; list price ${again.listTotal})`}`,
         StayRules.TERMS[2],
       ],
     };
@@ -360,7 +361,7 @@ export class StayRules {
     return {
       ok: true,
       reference: booking.reference,
-      summary: `${rooms}, ${terms.nights} nights from ${Dates.short(terms.checkin)}, ₹${check.offer.total}.`,
+      summary: `${rooms}, ${terms.nights} nights from ${Dates.short(terms.checkin)}, ${rupees(check.offer.total)}.`,
     };
   }
 }

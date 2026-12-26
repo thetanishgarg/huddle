@@ -59,7 +59,7 @@ test("the demo story: Friday fails on the ferry, Saturday is over budget, bids l
 });
 
 test("no verdict or plan ever contains a budget", () => {
-  const budgets = briefs.map((brief) => String(brief.budget));
+  const budgets = briefs.flatMap((brief) => [String(brief.budget), brief.budget.toLocaleString("en-IN")]);
   const results = [
     Arbiter.planRound(briefs, { start: "coming_friday", nights: 2 }, TODAY),
     Arbiter.planRound(briefs, { start: Dates.addDays(FRIDAY, 2), nights: 2 }, TODAY),
@@ -69,7 +69,7 @@ test("no verdict or plan ever contains a budget", () => {
   for (const result of results) {
     const text = JSON.stringify(result);
     for (const budget of budgets) {
-      assert.ok(!new RegExp(`(^|[^0-9])${budget}([^0-9]|$)`).test(text), `budget ${budget} leaked: ${text}`);
+      assert.ok(!new RegExp(`(^|[^0-9,])${budget}([^0-9,]|$)`).test(text), `budget ${budget} leaked: ${text}`);
     }
   }
 });

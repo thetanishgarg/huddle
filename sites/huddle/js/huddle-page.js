@@ -7,6 +7,7 @@
 import { Arbiter } from "./arbiter.js";
 import { Dates } from "./shared/dates.js";
 import { OfferCode } from "./shared/offer-code.js";
+import { rupees } from "./shared/money.js";
 
 /**
  * The seller sites Huddle calls, with the partner tool the runtime gives each one.
@@ -152,7 +153,7 @@ export class HuddlePage {
       number: number,
       trip: round.trip,
       shoppingList: round.listText,
-      offers: Object.fromEntries(Object.entries(round.offers).map(([kind, offer]) => [kind, { seller: offer.sellerName, code: offer.code, status: HuddlePage.STATUS_WORDS[offer.status], total: `₹${offer.total}` }])),
+      offers: Object.fromEntries(Object.entries(round.offers).map(([kind, offer]) => [kind, { seller: offer.sellerName, code: offer.code, status: HuddlePage.STATUS_WORDS[offer.status], total: `${rupees(offer.total)}` }])),
       verdict: round.verdict ? { status: round.verdict.status, summary: round.verdict.summary, suggestion: round.verdict.suggestion || null, fits: round.verdict.fits || null } : null,
     };
   }
@@ -205,6 +206,13 @@ export class HuddlePage {
       return found.length ? found : [text];
     });
     const read = Arbiter.readOffers(codes, round.trip, round.list);
+    round.was = round.was || {};
+    for (const [kind, offer] of Object.entries(read.offers)) {
+      const earlier = round.offers[kind];
+      if (earlier && earlier.code !== offer.code) {
+        round.was[kind] = earlier.total;
+      }
+    }
     Object.assign(round.offers, read.offers);
     const verdict = Arbiter.settle(this.vault, { ...round, ruledOut: this.ruledOut });
     round.verdict = verdict;
@@ -229,7 +237,7 @@ export class HuddlePage {
     }
     if (verdict.status === "over_budget") {
       round.bids += 1;
-      result.bids = verdict.bids.map((bid) => `${bid.seller}: bid ₹${bid.bid} (was ₹${bid.from})`);
+      result.bids = verdict.bids.map((bid) => `${bid.seller}: bid ${rupees(bid.bid)} (was ${rupees(bid.from)})`);
       result.requests = HuddlePage.toolRequests(verdict.requests);
       result.next = "Tell the group the bids and ask whether to send them. If they agree, call every tool in requests with its request text, unchanged, in one reply, then call website_settle_trip with the new offer codes.";
     }
@@ -238,8 +246,8 @@ export class HuddlePage {
       result.requests = HuddlePage.toolRequests(Object.fromEntries(Object.entries(round.requests).filter(([kind]) => !round.offers[kind])));
     }
     if (verdict.status === "deal_ready") {
-      result.total = `₹${verdict.total}`;
-      result.shares = verdict.shares.map((share) => `${share.name}: ₹${share.share}`);
+      result.total = `${rupees(verdict.total)}`;
+      result.shares = verdict.shares.map((share) => `${share.name}: ${rupees(share.share)}`);
       result.next = "Show the deal and each friend's share. If the group wants it, call website_lock_trip: each friend approves their share in the dialog.";
     }
     this.next = HuddlePage.nextStep(verdict, result, round.trip.nights);
@@ -315,8 +323,8 @@ export class HuddlePage {
     return {
       ok: true,
       reference: reference,
-      total: `₹${check.verdict.total}`,
-      shares: check.verdict.shares.map((share) => `${share.name}: ₹${share.share}`),
+      total: `${rupees(check.verdict.total)}`,
+      shares: check.verdict.shares.map((share) => `${share.name}: ${rupees(share.share)}`),
       requests: this.deal.bookings,
       next: "Tell the group the deal is locked. Booking happens on each seller's own site: when the group asks to book, call every tool in requests with its request text, unchanged, in one reply. Each seller opens a window where the visitor types their own details.",
     };

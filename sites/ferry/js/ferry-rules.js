@@ -4,6 +4,7 @@
 import { Dates } from "./shared/dates.js";
 import { OfferCode } from "./shared/offer-code.js";
 import { Negotiation } from "./shared/negotiation.js";
+import { rupees } from "./shared/money.js";
 
 /**
  * Sailings between Port Amber (the mainland) and Lantern Isle, with fares and seats.
@@ -135,7 +136,7 @@ export class FerryRules {
       rows.push({
         date: iso,
         label: Dates.label(iso),
-        fare: `₹${FerryRules.fare(iso)}`,
+        fare: `${rupees(FerryRules.fare(iso))}`,
         fareRupees: FerryRules.fare(iso),
         toIsland: FerryRules.SAILINGS.out.map((time) => ({ time: time, seatsLeft: FerryRules.seatsLeft("out", iso, time, ledger) })),
         toMainland: FerryRules.SAILINGS.back.map((time) => ({ time: time, seatsLeft: FerryRules.seatsLeft("back", iso, time, ledger) })),
@@ -159,7 +160,7 @@ export class FerryRules {
       route: `${FerryRules.PORTS.mainland} ⇄ ${FerryRules.PORTS.island}, 50 minutes`,
       sailingsToIsland: FerryRules.SAILINGS.out,
       sailingsToMainland: FerryRules.SAILINGS.back,
-      fares: { weekday: `₹${FerryRules.FARES.weekday}`, weekendSatSun: `₹${FerryRules.FARES.weekend}`, per: "passenger per sailing" },
+      fares: { weekday: `${rupees(FerryRules.FARES.weekday)}`, weekendSatSun: `${rupees(FerryRules.FARES.weekend)}`, per: "passenger per sailing" },
       seatsPerSailing: FerryRules.CAPACITY,
       bookableFrom: Dates.addDays(today, 1),
       bookableUntil: Dates.addDays(today, FerryRules.BOOKING_WINDOW),
@@ -214,13 +215,13 @@ export class FerryRules {
       ok: true,
       available: true,
       offerCode: OfferCode.encode({ seller: FerryRules.ID, terms: terms, status: decision.status, total: decision.total }),
-      total: `₹${decision.total}`,
+      total: `${rupees(decision.total)}`,
       totalRupees: decision.total,
-      listTotal: `₹${listTotal}`,
+      listTotal: `${rupees(listTotal)}`,
       decision: decision.note,
       lines: [
-        `${args.passengers} × ${FerryRules.PORTS.mainland} → ${FerryRules.PORTS.island}, ${Dates.label(args.outDate)} ${outTime}: ₹${outFare} each`,
-        `${args.passengers} × ${FerryRules.PORTS.island} → ${FerryRules.PORTS.mainland}, ${Dates.label(args.backDate)} ${backTime}: ₹${backFare} each`,
+        `${args.passengers} × ${FerryRules.PORTS.mainland} → ${FerryRules.PORTS.island}, ${Dates.label(args.outDate)} ${outTime}: ${rupees(outFare)} each`,
+        `${args.passengers} × ${FerryRules.PORTS.island} → ${FerryRules.PORTS.mainland}, ${Dates.label(args.backDate)} ${backTime}: ${rupees(backFare)} each`,
       ],
       seatsLeft: { toIsland: outSeats, toMainland: backSeats },
       terms: FerryRules.TERMS,
@@ -329,12 +330,12 @@ export class FerryRules {
       return { ok: false, reason: `That offer can no longer be booked: ${again.reason}` };
     }
     if (again.totalRupees !== offer.total) {
-      return { ok: false, reason: `The fare for that offer is now ₹${again.totalRupees}, not ₹${offer.total}. Ask for a new offer code.` };
+      return { ok: false, reason: `The fare for that offer is now ${rupees(again.totalRupees)}, not ${rupees(offer.total)}. Ask for a new offer code.` };
     }
     return {
       ok: true,
       offer: offer,
-      lines: [...again.lines, `Total: ₹${offer.total} for ${terms.passengers} passengers`, ...FerryRules.TERMS.slice(1)],
+      lines: [...again.lines, `Total: ${rupees(offer.total)} for ${terms.passengers} passengers`, ...FerryRules.TERMS.slice(1)],
     };
   }
 
@@ -379,7 +380,7 @@ export class FerryRules {
     return {
       ok: true,
       reference: booking.reference,
-      summary: `${terms.passengers} return tickets, ${Dates.short(terms.outDate)} ${terms.outTime} out and ${Dates.short(terms.backDate)} ${terms.backTime} back, ₹${check.offer.total}.`,
+      summary: `${terms.passengers} return tickets, ${Dates.short(terms.outDate)} ${terms.outTime} out and ${Dates.short(terms.backDate)} ${terms.backTime} back, ${rupees(check.offer.total)}.`,
     };
   }
 }

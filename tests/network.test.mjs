@@ -140,7 +140,9 @@ test("huddle: a scripted round runs through the runtime, and no budget reaches t
   assert.equal(settled.result.requests.length, 2);
   const everything = JSON.stringify(model.calls);
   for (const brief of App.page.vault) {
-    assert.ok(!new RegExp(`[^0-9]${brief.budget}[^0-9]`).test(everything), `budget ${brief.budget} reached the model`);
+    for (const form of [String(brief.budget), brief.budget.toLocaleString("en-IN")]) {
+      assert.ok(!new RegExp(`[^0-9,]${form}[^0-9,]`).test(everything), `budget ${form} reached the model`);
+    }
   }
 });
 
@@ -163,8 +165,8 @@ test("huddle: locking needs a deal, asks first, and a decline changes nothing", 
   const books = ledgers();
   const quotes = quoteAll({ trip: round.trip, list: round.list }, books);
   const bids = App.page.settle({ offer_codes: Object.values(quotes).map((quote) => quote.offerCode) });
-  const stay = StayRules.quote({ ...StayRules.requestOf(OfferCode.decode(quotes.stay.offerCode)), bidTotal: Number(/₹(\d+)/.exec(bids.bids[0])[1]) }, books.stay);
-  const wheels = FleetRules.quote({ ...FleetRules.requestOf(OfferCode.decode(quotes.wheels.offerCode)), bidTotal: Number(/₹(\d+)/.exec(bids.bids[1])[1]) }, books.wheels);
+  const stay = StayRules.quote({ ...StayRules.requestOf(OfferCode.decode(quotes.stay.offerCode)), bidTotal: Number(/bid ₹([\d,]+)/.exec(bids.bids[0])[1].replaceAll(",", "")) }, books.stay);
+  const wheels = FleetRules.quote({ ...FleetRules.requestOf(OfferCode.decode(quotes.wheels.offerCode)), bidTotal: Number(/bid ₹([\d,]+)/.exec(bids.bids[1])[1].replaceAll(",", "")) }, books.wheels);
   // A seller's reply text, not just its code, is accepted: the page finds the code in it.
   const deal = App.page.settle({ offer_codes: [`Accepted: ${stay.offerCode}`, wheels.offerCode] });
   assert.equal(deal.status, "deal_ready");

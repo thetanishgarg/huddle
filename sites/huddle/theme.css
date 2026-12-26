@@ -14,7 +14,9 @@
   --hero-bg: radial-gradient(1200px 500px at 85% -10%, #6d28d9 0%, transparent 60%), radial-gradient(900px 500px at 0% 120%, #0e7490 0%, transparent 55%), #1e1b4b;
   --hero-ink: #ffffff;
 }
-.hero { padding: 72px 0 56px; }
+.hero { padding: 72px 0 84px; }
+.hero .button:not(.secondary) { background: #fbbf24; color: #1e1b4b; }
+.hero .button:not(.secondary):hover { background: #fcd34d; color: #1e1b4b; }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px; align-items: center; }
 .hero h1 span { background: linear-gradient(90deg, #fbbf24, #f472b6, #a5b4fc); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero-diagram { width: 100%; height: auto; filter: drop-shadow(0 20px 40px rgb(0 0 0 / .35)); }

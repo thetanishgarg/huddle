@@ -4,6 +4,7 @@
 import { Dates } from "./shared/dates.js";
 import { OfferCode } from "./shared/offer-code.js";
 import { Negotiation } from "./shared/negotiation.js";
+import { rupees } from "./shared/money.js";
 
 /**
  * A scooter and e-bike rental by the Lantern Isle ferry pier.
@@ -117,7 +118,7 @@ export class FleetRules {
         name: vehicle.name,
         riders: vehicle.riders,
         about: vehicle.about,
-        perDay: `₹${vehicle.daily}`,
+        perDay: `${rupees(vehicle.daily)}`,
         inFleet: vehicle.fleet,
       })),
       maxDays: FleetRules.MAX_DAYS,
@@ -170,7 +171,7 @@ export class FleetRules {
         }
       }
       listTotal += count * vehicle.daily * args.days;
-      lines.push(`${count} × ${vehicle.name} for ${args.days} days: ₹${vehicle.daily * args.days} each`);
+      lines.push(`${count} × ${vehicle.name} for ${args.days} days: ${rupees(vehicle.daily * args.days)} each`);
     }
     const floor = Math.ceil(listTotal * (1 - FleetRules.maxDiscount(args.days, vehicleCount)));
     const decision = Negotiation.decide(listTotal, floor, args.bidTotal ?? null);
@@ -178,9 +179,9 @@ export class FleetRules {
       ok: true,
       available: true,
       offerCode: OfferCode.encode({ seller: FleetRules.ID, terms: terms, status: decision.status, total: decision.total }),
-      total: `₹${decision.total}`,
+      total: `${rupees(decision.total)}`,
       totalRupees: decision.total,
-      listTotal: `₹${listTotal}`,
+      listTotal: `${rupees(listTotal)}`,
       decision: decision.note,
       pickUp: Dates.label(args.start),
       dropOff: Dates.label(Dates.addDays(args.start, args.days - 1)),
@@ -280,7 +281,7 @@ export class FleetRules {
       lines: [
         ...again.lines,
         `Pick up ${again.pickUp}, drop off ${again.dropOff}`,
-        `Total: ₹${offer.total}${offer.status === "Q" ? "" : ` (agreed offer; list price ${again.listTotal})`}`,
+        `Total: ${rupees(offer.total)}${offer.status === "Q" ? "" : ` (agreed offer; list price ${again.listTotal})`}`,
         FleetRules.TERMS[2],
       ],
     };
@@ -326,7 +327,7 @@ export class FleetRules {
     return {
       ok: true,
       reference: booking.reference,
-      summary: `${vehicles}, ${terms.days} days from ${Dates.short(terms.start)}, ₹${check.offer.total}.`,
+      summary: `${vehicles}, ${terms.days} days from ${Dates.short(terms.start)}, ${rupees(check.offer.total)}.`,
     };
   }
 }
