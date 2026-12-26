@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Every day: the challenge's conformance check changes, so pull it and run it again.
+    - cron: "17 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and Node tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: node scripts/build.mjs --target pages --check
+
+  e2e:
+    name: Browser test of the whole flow
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build.mjs --target local --check
+      - name: Serve the four sites
+        run: |
+          node scripts/serve-local.mjs > serve.log 2>&1 &
+          for port in 8080 8081 8082 8083; do
+            for i in $(seq 1 30); do curl -sf "http://127.0.0.1:$port/" > /dev/null && break; sleep 1; done
+          done
+      - run: npm install --no-save playwright-core@1.49.1
+      - run: node tests/e2e/run.mjs --chrome "$(which google-chrome)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screenshots
+          path: test-results/
+
+  conformance:
+    name: Official conformance check (Stage 1)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build.mjs --target local --check
+      - name: Serve the four sites
+        run: |
+          node scripts/serve-local.mjs > serve.log 2>&1 &
+          for port in 8080 8081 8082 8083; do
+            for i in $(seq 1 30); do curl -sf "http://127.0.0.1:$port/" > /dev/null && break; sleep 1; done
+          done
+      - name: Get the challenge's checker
+        run: git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web.git ../agentic-web
+      - name: Check each site
+        run: node scripts/conformance.mjs --checker ../agentic-web --chrome "$(which google-chrome)" --out conformance
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conformance-reports
+          path: conformance/
