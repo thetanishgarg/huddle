@@ -21,7 +21,7 @@ export function startFakeLlm(port) {
       return;
     }
     if (request.method === "GET" && request.url.endsWith("/models")) {
-      response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ data: [{ id: "fake-model" }] }));
+      response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ data: [{ id: ScriptedModel.MODEL }] }));
       return;
     }
     let raw = "";
