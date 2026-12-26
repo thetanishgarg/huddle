@@ -1,0 +1,15 @@
+{
+  "_comment": "Where each site is served, per deploy target. scripts/build.mjs --target <name> writes dist/<name>/ with these addresses in every network, manifest and page. dir is the site's folder inside dist/<name>/. Partner sites on one origin skip the runtime's consent card, so a target with one origin per site (like 'local' or 'multihost') shows the full flow.",
+  "local": {
+    "huddle": { "url": "http://127.0.0.1:8080/", "dir": "huddle" },
+    "ferry": { "url": "http://127.0.0.1:8081/", "dir": "ferry" },
+    "driftwood": { "url": "http://127.0.0.1:8082/", "dir": "driftwood" },
+    "seasprite": { "url": "http://127.0.0.1:8083/", "dir": "seasprite" }
+  },
+  "pages": {
+    "huddle": { "url": "https://thetanishgarg.github.io/huddle/", "dir": "" },
+    "ferry": { "url": "https://thetanishgarg.github.io/huddle/ferry/", "dir": "ferry" },
+    "driftwood": { "url": "https://thetanishgarg.github.io/huddle/driftwood/", "dir": "driftwood" },
+    "seasprite": { "url": "https://thetanishgarg.github.io/huddle/seasprite/", "dir": "seasprite" }
+  }
+}

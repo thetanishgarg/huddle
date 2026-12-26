@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sea Sprite Scooters · Rentals on Lantern Isle</title>
+  <meta name="description" content="Twin-seat scooters and e-bikes at the Lantern Isle ferry pier. Groups can bid.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="agent-manifest" href="agent-manifest.json">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/page.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="favicon.svg" alt="" width="30" height="30"> Sea Sprite Scooters</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="#rides">Scooters and e-bikes</a>
+        <a href="#offer">Get an offer</a>
+        <a href="#assistant">Ask the rental desk</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow">Lantern Isle · at the ferry pier</p>
+        <h1>See the whole island in a day.</h1>
+        <p class="lede">Twin-seat scooters and pedal-assist e-bikes, helmets included. Groups can make us an offer, and we answer every bid at once, whether you ask here or through another site's agent.</p>
+        <div class="hero-actions">
+          <a class="button" href="#offer">Get an offer</a>
+          <a class="button secondary" href="#rooms">See the rides</a>
+        </div>
+        <p class="agent-ready" style="margin-top:20px">● Agent-ready: this site publishes its own agent network</p>
+      </div>
+    </section>
+
+    <section class="block" id="rides" aria-labelledby="rides-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="rides-heading">Scooters and e-bikes</h2>
+          <p class="muted small">Same price every day. Pick up and drop off at the pier.</p>
+        </div>
+        <div id="facts"></div>
+      </div>
+    </section>
+
+    <section class="block alt" id="offer" aria-labelledby="offer-heading">
+      <div class="wrap two-col">
+        <div>
+          <h2 id="offer-heading">Get an offer code</h2>
+          <p class="muted">Choose your days and vehicles. The offer code carries every term and the total. Groups of two or more vehicles can bid on it.</p>
+          <form id="quote-form" class="panel" novalidate></form>
+        </div>
+        <div>
+          <div id="offer-panel" class="panel" hidden aria-live="polite"></div>
+          <div class="panel" style="margin-top:16px">
+            <h3>Bookings in this browser</h3>
+            <ul id="bookings-list"></ul>
+            <button id="clear-bookings" type="button" class="secondary">Clear demo bookings</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="assistant" class="assistant block" aria-labelledby="assistant-heading">
+      <div class="wrap">
+        <h2 id="assistant-heading">Ask the rental desk</h2>
+        <p>Ask about scooters, e-bikes and prices, get an offer code or make a bid. Other sites' assistants, such as <a id="huddle-link" href="@@HUDDLE_BASE@@">Huddle</a>, ask this same desk.</p>
+        <p class="assistant-note muted small">Your messages and this page's data go to the AI provider you choose in the settings below. You confirm a booking before it happens.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Sea Sprite Scooters and Lantern Isle are made up for the Huddle demo. No vehicle is rented, nothing is charged, and bookings stay in this browser.</p>
+      <p>Part of <a href="@@HUDDLE_BASE@@">Huddle</a>, an entry in the Open Agentic Web Challenge. Agent files: <a href="agent-manifest.json">agent-manifest.json</a> · <a href="sea_sprite.network.json">sea_sprite.network.json</a></p>
+    </div>
+  </footer>
+</body>
+</html>

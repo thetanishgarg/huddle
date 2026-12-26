@@ -1,0 +1,15 @@
+Huddle
+Copyright 2026-2027 Tanish Garg
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This project includes, in vendor/agentify-website/, the agentify-website skill and its
+browser runtime from the Open Agentic Web Challenge repository
+(https://github.com/cognizant-ai-labs/agentic-web, commit 3655714f0182f834c561b78ba012a9c604b569c1),
+Apache License 2.0, unchanged. The runtime there is itself a copy of the nsdeploy
+browser runtime (Apache License 2.0; see vendor/agentify-website/runtime/LICENSE.txt).
+sites/_shared/assistant-mount.js, sites/_shared/booking-window.js and
+sites/_shared/assistant.css are adapted from that skill's templates.
+
+Lantern Isle, Port Amber, Driftwood Stays, Sea Sprite Scooters and Lantern Ferry Co.
+are fictional.

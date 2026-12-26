@@ -1,0 +1,81 @@
+{
+  "brand": "Sea Sprite rental desk",
+  "networks": [
+    {
+      "name": "sea_sprite",
+      "front_man": "sea_sprite_desk",
+      "hocon": "./sea_sprite.network.json",
+      "description": "Ask about scooter and e-bike rentals at Sea Sprite Scooters on Lantern Isle: day rates, free vehicles, offer codes, group bids and bookings.",
+      "tags": [
+        "agentified-website",
+        "huddle-seller",
+        "rentals"
+      ],
+      "sample_queries": [
+        "What can I rent, and what does it cost a day?",
+        "Give me an offer code for 2 twin-seat scooters for 2 days from this Saturday.",
+        "We can pay 2500 rupees for that offer code. Will you take it?",
+        "Can you deliver a scooter to my hotel, or rent me a car?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls no other sites. Other agent sites may call this network; they get only the reads and the booking window that bridge/bridge-actions.js shares."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "sea_sprite",
+    "front_man": "sea_sprite_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0e5a63"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "sea_sprite",
+        "front_man": "sea_sprite_desk",
+        "aliases": [
+          "sea_sprite",
+          "sea_sprite_desk"
+        ],
+        "url": "sea_sprite"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_facts",
+      "quote",
+      "answer_bid",
+      "book_offer",
+      "book_for_group"
+    ]
+  }
+}

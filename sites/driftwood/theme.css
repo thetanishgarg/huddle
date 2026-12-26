@@ -1,0 +1,20 @@
+/* Driftwood Stays: sand, driftwood brown and sea green. */
+:root {
+  --brand: #2f8f7a;
+  --brand-strong: #1e6152;
+  --ink: #2a2118;
+  --muted: #6b5d4f;
+  --paper: #fbf8f3;
+  --paper-alt: #f2ebe0;
+  --card: #ffffff;
+  --line: #e6dccd;
+  --line-strong: #c9b9a2;
+  --focus: #d97706;
+  --bad: #b91c1c;
+  --hero-bg: linear-gradient(135deg, #1e6152 0%, #2f8f7a 50%, #c9a66b 100%);
+  --hero-ink: #ffffff;
+}
+.room-art { height: 120px; border-radius: 12px; margin-bottom: 12px; display: grid; place-items: center; font-size: 2.6rem; }
+.room-art.sv { background: linear-gradient(180deg, #bfe3f2, #6fb7d6); }
+.room-art.gt { background: linear-gradient(180deg, #d9f0d3, #8cc084); }
+.room-art.bk { background: linear-gradient(180deg, #f3e3c3, #d5b47c); }

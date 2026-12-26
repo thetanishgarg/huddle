@@ -1,0 +1,18 @@
+/* Sea Sprite Scooters: coral and deep teal. */
+:root {
+  --brand: #e2574c;
+  --brand-strong: #b23a30;
+  --ink: #13262b;
+  --muted: #4f6266;
+  --paper: #fbfaf8;
+  --paper-alt: #f1f6f5;
+  --card: #ffffff;
+  --line: #dbe6e4;
+  --line-strong: #a9c2be;
+  --focus: #0891b2;
+  --bad: #b91c1c;
+  --hero-bg: linear-gradient(135deg, #0e5a63 0%, #1b7f86 45%, #e2574c 100%);
+  --hero-ink: #ffffff;
+}
+.ride-art { height: 120px; border-radius: 12px; margin-bottom: 12px; display: grid; place-items: center; font-size: 2.6rem; background: linear-gradient(180deg, #fde2dc, #f7a89f); }
+.ride-art.e { background: linear-gradient(180deg, #d7f1f3, #86ced4); }
