@@ -71,7 +71,7 @@ async function say(text, windows = 0) {
   await page.fill("#ns-input", text);
   await page.click("#ns-send");
   // Wait for the runtime to start the turn, so an earlier message is never read as the answer.
-  await page.waitForSelector("[data-turn-active='true'], #ns-msgs .ns-turn-status", { timeout: 15000 });
+  await page.waitForSelector("[data-turn-active='true'], #ns-msgs .ns-turn-status", { state: "attached", timeout: 15000 });
   const deadline = Date.now() + 120000;
   let opened = 0;
   for (;;) {
