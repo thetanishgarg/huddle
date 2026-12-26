@@ -56,6 +56,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 button.secondary, .button.secondary { background: transparent; color: var(--brand-strong); border-color: currentColor; }
 button.secondary:hover, .button.secondary:hover { background: color-mix(in srgb, var(--brand) 10%, transparent); color: var(--brand-strong); }
 .hero .button.secondary { color: var(--hero-ink); }
+.hero .button:not(.secondary) { background: #fff; color: var(--brand-strong); }
+.hero .button:not(.secondary):hover { background: var(--paper-alt); color: var(--brand-strong); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 4px; }
 input, select, textarea {
