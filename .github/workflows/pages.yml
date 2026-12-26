@@ -1,0 +1,53 @@
+name: Deploy to GitHub Pages
+
+# Builds the "pages" target (Huddle at the site root, the three sellers below it), runs
+# the challenge's conformance check on the same build served locally, writes trust.json
+# for Huddle's page, and deploys. Needs Pages turned on with "GitHub Actions" as its
+# source (Settings > Pages).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Serve the local build and run the conformance check
+        run: |
+          node scripts/serve-local.mjs > serve.log 2>&1 &
+          for port in 8080 8081 8082 8083; do
+            for i in $(seq 1 30); do curl -sf "http://127.0.0.1:$port/" > /dev/null && break; sleep 1; done
+          done
+          git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web.git ../agentic-web
+          node scripts/conformance.mjs --checker ../agentic-web --chrome "$(which google-chrome)" --out conformance
+      - run: node scripts/build.mjs --target pages --check
+      - run: cp conformance/trust.json dist/pages/trust.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/pages
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

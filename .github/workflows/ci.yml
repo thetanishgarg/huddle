@@ -27,6 +27,8 @@ jobs:
     name: Browser test of the whole flow
     needs: test
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,6 +48,16 @@ jobs:
         with:
           name: e2e-screenshots
           path: test-results/
+      - name: Keep the latest screenshots on the screenshots branch
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          cd test-results
+          git init -q -b screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Screenshots from the browser test of ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screenshots
 
   conformance:
     name: Official conformance check (Stage 1)
