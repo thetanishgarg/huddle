@@ -1,6 +1,7 @@
 /* Shared look for the Huddle sites. Each site's theme.css sets the colors first.
    scripts/build.mjs writes styles.css as theme.css + this file + assistant.css. */
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
 body {
   margin: 0;

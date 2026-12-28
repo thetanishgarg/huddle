@@ -274,7 +274,7 @@ class HuddleView {
       return;
     }
     const round = page.current();
-    const svg = HuddleView.svg("svg", { viewBox: "0 0 640 300", role: "img", "aria-labelledby": "wire-title" });
+    const svg = HuddleView.svg("svg", { viewBox: "0 0 700 300", role: "img", "aria-labelledby": "wire-title" });
     svg.append(HuddleView.svg("title", { id: "wire-title" }, round ? `Round ${page.rounds.length}: what Huddle asked each seller and what each answered` : "Huddle and the three seller sites, before any round"));
     const sellerY = { ferry: 50, stay: 150, wheels: 250 };
     const hub = HuddleView.svg("g", { class: "wire-hub" });
@@ -290,16 +290,16 @@ class HuddleView {
       const offer = round?.offers[kind];
       const asked = round?.requests[kind];
       const state = !round || !asked ? "idle" : !offer ? "waiting" : { Q: "quote", A: "accepted", C: "counter", X: "refused" }[offer.status];
-      svg.append(HuddleView.svg("path", { d: `M160 150 C 260 150, 300 ${y}, 430 ${y}`, class: `wire-line wire-${state}` }));
+      svg.append(HuddleView.svg("path", { d: `M160 150 C 270 150, 330 ${y}, 486 ${y}`, class: `wire-line wire-${state}` }));
       if (asked) {
-        svg.append(HuddleView.svg("text", { x: 300, y: y === 150 ? 140 : y < 150 ? y - 8 : y + 18, "text-anchor": "middle", class: "wire-ask" }, `→ ${HuddleView.clip(asked, 46)}`));
+        svg.append(HuddleView.svg("text", { x: 322, y: y === 150 ? 140 : y < 150 ? y - 8 : y + 18, "text-anchor": "middle", class: "wire-ask" }, `→ ${HuddleView.clip(asked, 36)}`));
       }
       const node = HuddleView.svg("g", { class: `wire-node wire-${state}` });
       node.append(
-        HuddleView.svg("rect", { x: 430, y: y - 34, width: 204, height: 68, rx: 14 }),
-        HuddleView.svg("text", { x: 444, y: y - 10, class: "wire-node-title" }, `${SELLERS[kind].emoji} ${SELLERS[kind].name}`),
-        HuddleView.svg("text", { x: 444, y: y + 10, class: "wire-node-sub" }, offer ? `${STATUS[offer.status].words}${offer.status === "X" ? "" : ` · ${HuddleView.rupees(offer.total)}`}` : asked ? "Working on its own site…" : "Own site, own rules"),
-        HuddleView.svg("text", { x: 444, y: y + 26, class: "wire-node-code" }, offer ? HuddleView.clip(offer.code, 34) : new URL(SELLERS[kind].site, document.baseURI).host),
+        HuddleView.svg("rect", { x: 486, y: y - 34, width: 208, height: 68, rx: 14 }),
+        HuddleView.svg("text", { x: 500, y: y - 10, class: "wire-node-title" }, `${SELLERS[kind].emoji} ${SELLERS[kind].name}`),
+        HuddleView.svg("text", { x: 500, y: y + 10, class: "wire-node-sub" }, offer ? `${STATUS[offer.status].words}${offer.status === "X" ? "" : ` · ${HuddleView.rupees(offer.total)}`}` : asked ? "Working on its own site…" : "Own site, own rules"),
+        HuddleView.svg("text", { x: 500, y: y + 26, class: "wire-node-code" }, offer ? HuddleView.clip(offer.code, 33) : new URL(SELLERS[kind].site, document.baseURI).host),
       );
       svg.append(node);
     }

@@ -29,7 +29,7 @@
 .hero-diagram { width: 100%; height: auto; filter: drop-shadow(0 20px 40px rgb(0 0 0 / .35)); }
 .hero-flow path { animation: flow 1.6s linear infinite; }
 @keyframes flow { to { stroke-dashoffset: -22; } }
-.hero-proof { display: flex; flex-wrap: wrap; gap: 10px 26px; list-style: none; padding: 0; margin: 28px 0 0; font-size: .92rem; opacity: .95; }
+.hero-proof { display: grid; grid-template-columns: repeat(3, minmax(0, 150px)); gap: 10px 22px; list-style: none; padding: 0; margin: 28px 0 0; font-size: .92rem; opacity: .95; }
 .hero-proof strong { display: block; font-size: 1.9rem; line-height: 1; color: #fbbf24; }
 .quickstart { margin-top: -44px; position: relative; z-index: 2; }
 .quickstart .steps li { box-shadow: 0 16px 36px -20px rgb(30 27 75 / .55); }
