@@ -234,7 +234,7 @@ export function mountIsland(canvas, options = {}) {
 
   // The diorama: a clay base, the sea in it, and the island on the sea.
   const base = slab(15, 11, 1.6, 1.4, clay(PALETTE.clay));
-  base.position.y = -0.35;
+  base.position.y = -0.62;
   world.add(base);
   const seaGeometry = new PlaneGeometry(14.2, 10.2, 48, 36);
   seaGeometry.rotateX(-Math.PI / 2);
@@ -320,7 +320,7 @@ export function mountIsland(canvas, options = {}) {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     // Pull back on narrow screens so the whole diorama stays in view.
-    const distance = camera.aspect < 1 ? 34 : 27;
+    const distance = camera.aspect < 1 ? 46 : 36;
     camera.position.set(distance * 0.62, distance * 0.56, distance * 0.62);
     camera.updateProjectionMatrix();
   };
