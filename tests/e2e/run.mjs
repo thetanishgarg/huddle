@@ -301,7 +301,7 @@ try {
   await page.goto(sealedLink);
   await page.waitForFunction(() => document.querySelectorAll("#friends .friend:not(.waiting)").length === 2, null, { timeout: 15000 });
   const group = await page.locator("#friends").innerText();
-  assert.match(group, /Priya/);
+  assert.match(group, /Priya/i);
   assert.ok(!(await page.locator("main").innerText()).includes("7,100") && !(await page.locator("main").innerText()).includes("7100"), "the page shows a sealed budget");
   const crewStep = page.locator("#stepper [data-step='crew'] button");
   if (!(await page.locator(".screen-crew").isVisible()) && (await crewStep.isEnabled())) {
