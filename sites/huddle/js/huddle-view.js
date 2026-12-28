@@ -167,6 +167,9 @@ class HuddleView {
       return { title: "Everyone approves the deal", buttons: [{ label: "LOCK IT IN →", prompt: "Lock the deal.", primary: true }, { label: "SEE THE ROUNDS", go: "plan" }] };
     }
     if (screen === "book") {
+      if (Arbiter.KINDS.every((kind) => this.booked(page)[kind])) {
+        return { title: "Add the group photo", buttons: [{ label: "ADD THE GROUP PHOTO →", go: "photo", primary: true }] };
+      }
       return { title: "Book with each seller", buttons: [{ label: "BOOK EVERYTHING →", prompt: "Book everything for us.", primary: true }, { label: "ADD THE GROUP PHOTO", go: "photo" }] };
     }
     return { title: "Add the group photo", buttons: [{ label: "← BACK TO THE TRIP", go: this.reached(page) }] };
@@ -221,7 +224,8 @@ class HuddleView {
     for (const item of document.querySelectorAll("#stepper [data-step]")) {
       const index = HuddleView.STEPS.indexOf(item.dataset.step);
       const open = item.dataset.step === "photo" ? at >= 4 : index <= at;
-      item.classList.toggle("done", index < at);
+      const booked = item.dataset.step === "book" && Arbiter.KINDS.every((kind) => this.booked(page)[kind]);
+      item.classList.toggle("done", index < at || booked);
       item.classList.toggle("current", item.dataset.step === screen);
       item.toggleAttribute("aria-current", item.dataset.step === screen);
       item.querySelector("button").disabled = !open;
@@ -344,6 +348,30 @@ class HuddleView {
     });
   }
 
+  /** Each seller's booking reference prefix. */
+  static REF_PREFIX = { ferry: "LF", stay: "DS", wheels: "SS" };
+
+  /**
+   * The booking references the sellers gave back for the locked deal, read from the chat.
+   *
+   * :param page: App.page.
+   * :return: {kind: reference} for each seller that has booked.
+   */
+  booked(page) {
+    if (!page.deal) {
+      return {};
+    }
+    const text = [...document.querySelectorAll("#ns-msgs .ns-msg.bot")].map((each) => each.innerText).join(" ");
+    const found = {};
+    for (const kind of Arbiter.KINDS) {
+      const match = text.match(new RegExp(`\\b${HuddleView.REF_PREFIX[kind]}-[0-9A-Z]{4}\\b`, "g"));
+      if (match) {
+        found[kind] = match[match.length - 1];
+      }
+    }
+    return found;
+  }
+
   /**
    * The booking screen: the locked deal and each seller to book with.
    *
@@ -353,10 +381,21 @@ class HuddleView {
     if (!page.deal) {
       return;
     }
-    document.querySelector("#book-title").textContent = `LOCKED IN. ${HuddleView.rupees(page.deal.total)}.`;
-    document.querySelector("#book-body").textContent = `Deal ${page.deal.reference}, ${Dates.short(page.deal.trip.start)} to ${Dates.short(page.deal.trip.end)}. Each seller books in its own window, where you type your own details. Nothing is charged.`;
+    const booked = this.booked(page);
+    const all = Arbiter.KINDS.every((kind) => booked[kind]);
+    document.querySelector("#book-title").textContent = all ? "BOOKED. SEE YOU ON THE ISLAND." : `LOCKED IN. ${HuddleView.rupees(page.deal.total)}.`;
+    document.querySelector("#book-body").textContent = all
+      ? `Deal ${page.deal.reference}, ${Dates.short(page.deal.trip.start)} to ${Dates.short(page.deal.trip.end)}, ${HuddleView.rupees(page.deal.total)} for the group. Each seller confirmed on its own site.`
+      : `Deal ${page.deal.reference}, ${Dates.short(page.deal.trip.start)} to ${Dates.short(page.deal.trip.end)}. Each seller books in its own window, where you type your own details. Nothing is charged.`;
     const round = [...page.rounds].reverse().find((each) => each.verdict?.status === "deal_ready") || page.current();
-    document.querySelector("#book-sellers").replaceChildren(...this.sellerRows(round));
+    const rows = this.sellerRows(round);
+    Arbiter.KINDS.forEach((kind, index) => {
+      if (booked[kind]) {
+        rows[index].className = "seller-row status-A";
+        rows[index].querySelector(".seller-status").textContent = `BOOKED · ${booked[kind]}`;
+      }
+    });
+    document.querySelector("#book-sellers").replaceChildren(...rows);
   }
 
   /** This browser's storage key for the group photo. */

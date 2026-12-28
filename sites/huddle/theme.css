@@ -115,6 +115,7 @@ body.huddle-home, body.brief-page { background: var(--paper); color: var(--ink);
 .crew-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .invite { border-top: 1px solid var(--line); padding-top: 18px; display: grid; gap: 12px; max-width: 760px; }
 .invite-title { margin: 0; color: var(--muted); }
+.invite .linklike { justify-self: start; }
 .code-line, .huddle-home .code-line, .brief-page .code-line { background: #050505; border: 1.5px dashed var(--line-strong); color: var(--lime); border-radius: 14px; padding: 12px 14px; margin: 0; }
 .paste label { font-weight: 500; color: var(--muted); }
 .paste-row { display: flex; gap: 8px; }

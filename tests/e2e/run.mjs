@@ -226,6 +226,7 @@ try {
   assert.match(fifth, /SS-[0-9A-Z]{4}/);
   await shot("06-booked");
   await page.waitForFunction(() => document.querySelector("#app")?.dataset.screen === "book", null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector("#book-title")?.textContent.startsWith("BOOKED"), null, { timeout: 15000 });
   await page.locator("#app").screenshot({ path: path.join(SHOTS, "06a-book.png") });
 
   // The group photo becomes a postcard, kept on this device.
