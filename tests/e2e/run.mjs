@@ -46,7 +46,8 @@ const CROSS_ORIGIN = SELLERS.every((seller) => new URL(seller).origin !== new UR
 const ROUTER = LIVE ? "https://scripted-model.test/v1" : "http://127.0.0.1:9099/v1";
 const { server, model } = LIVE ? { server: null, model: new ScriptedModel() } : startFakeLlm(9099);
 await mkdir(SHOTS, { recursive: true });
-const browser = await chromium.launch({ headless: !args.includes("--headed"), ...(chromePath ? { executablePath: chromePath } : { channel: "chrome" }) });
+// SwiftShader gives the headless browser WebGL, for the landing page's 3D island.
+const browser = await chromium.launch({ headless: !args.includes("--headed"), args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], ...(chromePath ? { executablePath: chromePath } : { channel: "chrome" }) });
 const context = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
 if (LIVE) {
   await context.route("https://scripted-model.test/**", async (route) => {
@@ -167,6 +168,7 @@ try {
   await page.waitForSelector("#island.ready", { timeout: 20000 }).catch(() => console.log("The 3D island did not start in this browser."));
   await page.waitForTimeout(2500);
   await page.screenshot({ path: path.join(SHOTS, "00-first-screen.png") });
+  await page.locator("#island").screenshot({ path: path.join(SHOTS, "00-island.png"), omitBackground: true }).catch(() => {});
   for (const chapter of ["seal", "negotiate", "decide", "prove"]) {
     await page.locator(`#${chapter}`).scrollIntoViewIfNeeded();
     await page.waitForTimeout(3200);
