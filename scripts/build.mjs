@@ -4,6 +4,9 @@
 //   node scripts/build.mjs --target local     # dist/local/<site>/, one port per site
 //   node scripts/build.mjs --target pages     # dist/pages/, GitHub Pages layout
 //   node scripts/build.mjs --target local --check   # also fail on any build warning
+//   node scripts/build.mjs --target web --targets deploy/targets.web.json
+//                                             # a target from another file (CI writes the
+//                                             # Vercel addresses into one)
 //
 // For each site it copies the source, the shared modules into js/shared/, the agentify
 // runtime into runtime/ (unchanged), writes styles.css, fills in every @@TOKEN@@ with
@@ -140,10 +143,11 @@ async function buildSite(site, out, values, check) {
 }
 
 const { target: name, check } = readArgs();
-const targets = JSON.parse(await readFile(path.join(ROOT, "deploy", "targets.json"), "utf8"));
+const targetsFile = process.argv.includes("--targets") ? path.resolve(process.argv[process.argv.indexOf("--targets") + 1]) : path.join(ROOT, "deploy", "targets.json");
+const targets = JSON.parse(await readFile(targetsFile, "utf8"));
 const target = targets[name];
 if (!target) {
-  throw new Error(`No target "${name}" in deploy/targets.json.`);
+  throw new Error(`No target "${name}" in ${path.relative(ROOT, targetsFile)}.`);
 }
 const values = tokens(target);
 const dist = path.join(ROOT, "dist", name);
@@ -157,7 +161,10 @@ for (const site of order) {
   }
   await buildSite(site, path.join(dist, target[site].dir), values, check);
 }
-await writeFile(path.join(dist, "build-info.json"), JSON.stringify({ target: name, built: values.BUILT_AT, commit: process.env.GITHUB_SHA || "", sites: Object.fromEntries(Object.keys(SITES).map((site) => [site, target[site].url])) }, null, 2));
+const info = JSON.stringify({ target: name, built: values.BUILT_AT, commit: process.env.GITHUB_SHA || "", sites: Object.fromEntries(Object.keys(SITES).map((site) => [site, target[site].url])) }, null, 2);
+await writeFile(path.join(dist, "build-info.json"), info);
+// Huddle serves it too, so a test of the live site can find every site's address.
+await writeFile(path.join(dist, target.huddle.dir, "build-info.json"), info);
 console.log(`Built ${name} into ${path.relative(ROOT, dist)}`);
 try {
   await stat(path.join(dist, ".nojekyll"));

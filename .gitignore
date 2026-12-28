@@ -4,3 +4,4 @@ sites/*/js/shared
 *.log
 .DS_Store
 test-results/
+deploy/targets.web.json

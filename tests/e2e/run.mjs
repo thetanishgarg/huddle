@@ -8,8 +8,8 @@
 //   npm install --no-save playwright-core
 //   node tests/e2e/run.mjs [--chrome /path/to/chrome] [--headed] [--base URL]
 //
-// With --base it tests a deployed Huddle instead, such as the GitHub Pages site, where
-// the sellers live under the same origin (so no consent cards) and today is not pinned.
+// With --base it tests a deployed Huddle instead, and today is not pinned. Sellers on
+// Huddle's own origin get no consent card; sellers on their own origins get one each.
 //
 // It opens Huddle in Chrome, connects the scripted model, then plays the demo:
 // plan Friday (the ferry can't seat four), take the suggested Saturday (one friend is
@@ -33,8 +33,10 @@ const chromePath = args.includes("--chrome") ? args[args.indexOf("--chrome") + 1
 const LIVE = args.includes("--base");
 const HUDDLE = LIVE ? new URL(args[args.indexOf("--base") + 1]).href : "http://127.0.0.1:8080/";
 // Each seller site's folder.
+// A live run reads where each seller lives from the deployed build-info.json: below
+// Huddle on GitHub Pages, or on its own origin.
 const SELLERS = LIVE
-  ? ["ferry/", "driftwood/", "seasprite/"].map((folder) => new URL(folder, HUDDLE).href)
+  ? await fetch(new URL("build-info.json", HUDDLE)).then((response) => response.json()).then((info) => [info.sites.ferry, info.sites.driftwood, info.sites.seasprite])
   : ["http://127.0.0.1:8081/", "http://127.0.0.1:8082/", "http://127.0.0.1:8083/"];
 // Partners on Huddle's own origin get no consent card, as the runtime asks only for
 // another origin.

@@ -1,9 +1,12 @@
 name: Deploy to GitHub Pages
 
-# Builds the "pages" target (Huddle at the site root, the three sellers below it), runs
-# the challenge's conformance check on the same build served locally, writes trust.json
-# for Huddle's page, and deploys. Needs Pages turned on with "GitHub Actions" as its
-# source (Settings > Pages).
+# Builds and deploys the four sites, after running the challenge's conformance check on the
+# same sites served locally (its results become trust.json on Huddle's page).
+#
+# With the VERCEL_TOKEN repository secret, each seller gets its own Vercel project and
+# origin, so visitors see a consent card before Huddle contacts each one; Huddle stays on
+# GitHub Pages. Without it, all four go to GitHub Pages under one origin (the "pages"
+# target). Needs Pages turned on with "GitHub Actions" as its source (Settings > Pages).
 on:
   push:
     branches: [main]
@@ -21,6 +24,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,12 +40,23 @@ jobs:
           done
           git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web.git ../agentic-web
           node scripts/conformance.mjs --checker ../agentic-web --chrome "$(which google-chrome)" --out conformance
-      - run: node scripts/build.mjs --target pages --check
-      - run: cp conformance/trust.json dist/pages/trust.json
+      - name: Build the sites, and deploy the sellers to Vercel when there is a token
+        id: site
+        run: |
+          if [ -n "$VERCEL_TOKEN" ]; then
+            node scripts/vercel.mjs targets deploy/targets.web.json
+            node scripts/build.mjs --target web --targets deploy/targets.web.json --check
+            node scripts/vercel.mjs deploy dist/web
+            echo "dir=dist/web/huddle" >> "$GITHUB_OUTPUT"
+          else
+            node scripts/build.mjs --target pages --check
+            echo "dir=dist/pages" >> "$GITHUB_OUTPUT"
+          fi
+      - run: cp conformance/trust.json "${{ steps.site.outputs.dir }}/trust.json"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist/pages
+          path: ${{ steps.site.outputs.dir }}
 
   deploy:
     needs: build
@@ -73,8 +89,8 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web.git ../agentic-web
           base="https://thetanishgarg.github.io/huddle/"
-          for site in "" ferry/ driftwood/ seasprite/; do
-            node ../agentic-web/conformance/check_site.mjs "${base}${site}" --chrome "$(which google-chrome)" | tee -a test-results/live-conformance.txt
+          for url in $(curl -sf "${base}build-info.json" | node -e 'let t="";process.stdin.on("data",d=>t+=d).on("end",()=>console.log(Object.values(JSON.parse(t).sites).join(" ")))'); do
+            node ../agentic-web/conformance/check_site.mjs "$url" --chrome "$(which google-chrome)" | tee -a test-results/live-conformance.txt
           done
           ! grep -q "Result: FAIL" test-results/live-conformance.txt
       - uses: actions/upload-artifact@v4
