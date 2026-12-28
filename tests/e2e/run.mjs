@@ -46,8 +46,7 @@ const CROSS_ORIGIN = SELLERS.every((seller) => new URL(seller).origin !== new UR
 const ROUTER = LIVE ? "https://scripted-model.test/v1" : "http://127.0.0.1:9099/v1";
 const { server, model } = LIVE ? { server: null, model: new ScriptedModel() } : startFakeLlm(9099);
 await mkdir(SHOTS, { recursive: true });
-// SwiftShader gives the headless browser WebGL, for the landing page's 3D island.
-const browser = await chromium.launch({ headless: !args.includes("--headed"), args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], ...(chromePath ? { executablePath: chromePath } : { channel: "chrome" }) });
+const browser = await chromium.launch({ headless: !args.includes("--headed"), ...(chromePath ? { executablePath: chromePath } : { channel: "chrome" }) });
 const context = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
 if (LIVE) {
   await context.route("https://scripted-model.test/**", async (route) => {
@@ -159,23 +158,18 @@ try {
     });
   }
   await page.goto(HUDDLE);
-  await page.waitForSelector("#friends .friend");
+  await page.waitForSelector("#friends .friend", { state: "attached" });
   assert.equal(await page.locator("#friends .friend").count(), 4);
   const pageText = await page.locator("main").innerText();
   for (const budget of ["7,500", "6,000", "6,800", "9,000", ...BUDGETS]) {
     assert.ok(!pageText.includes(budget), `the page shows a budget: ${budget}`);
   }
-  await page.waitForSelector("#island.ready", { timeout: 20000 }).catch(() => console.log("The 3D island did not start in this browser."));
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(1200);
   await page.screenshot({ path: path.join(SHOTS, "00-first-screen.png") });
-  await page.locator("#island").screenshot({ path: path.join(SHOTS, "00-island.png"), omitBackground: true }).catch(() => {});
-  for (const chapter of ["seal", "negotiate", "decide", "prove"]) {
-    await page.locator(`#${chapter}`).scrollIntoViewIfNeeded();
-    await page.waitForTimeout(3200);
-    await page.locator(`#${chapter}`).screenshot({ path: path.join(SHOTS, `00-chapter-${chapter}.png`) });
-  }
   await shot("01-start");
   await page.waitForFunction(() => document.querySelector("#next-title")?.textContent === "Connect an AI model", null, { timeout: 30000 });
+  assert.ok(await page.locator(".screen-key").isVisible(), "the first step asks for a key");
+  await page.locator("#app").screenshot({ path: path.join(SHOTS, "01a-key.png") });
 
   // Point the assistant at the scripted model, as a visitor would set their provider.
   await page.locator("details.ns-settings").evaluate((details) => {
@@ -193,7 +187,8 @@ try {
   assert.equal(sellerContacts.length, 0, "no seller site is contacted before the visitor allows it");
 
   await page.waitForFunction(() => document.querySelector("#next-title")?.textContent === "Plan the weekend", null, { timeout: 15000 });
-  await page.locator("#try").screenshot({ path: path.join(SHOTS, "01c-ready-to-plan.png") });
+  assert.ok(await page.locator(".screen-crew").isVisible(), "after the key, the crew comes next");
+  await page.locator("#app").screenshot({ path: path.join(SHOTS, "01c-crew.png") });
   const first = await say("Plan our Lantern Isle weekend, this Friday to Sunday.");
   assert.match(first, /Lantern Ferry/);
   assert.match(first, /Sat/);
@@ -203,6 +198,7 @@ try {
   }
   await page.waitForSelector(".round-unavailable");
   await shot("02-round1-unavailable");
+  await page.locator("#app").screenshot({ path: path.join(SHOTS, "02a-plan.png") });
 
   const second = await say("Yes, try the dates the arbiter suggested.");
   assert.match(second, /over one friend's budget/);
@@ -217,6 +213,7 @@ try {
   assert.match(board, /Counter-offer/);
   await shot("04-deal-ready");
   await page.waitForFunction(() => document.querySelector("#next-title")?.textContent === "Everyone approves the deal", null, { timeout: 15000 });
+  await page.locator("#app").screenshot({ path: path.join(SHOTS, "04a-deal.png") });
 
   const fourth = await say("Lock the deal.");
   assert.match(fourth, /HUD-[0-9A-Z]{4}/);
@@ -228,6 +225,38 @@ try {
   assert.match(fifth, /DS-[0-9A-Z]{4}/);
   assert.match(fifth, /SS-[0-9A-Z]{4}/);
   await shot("06-booked");
+  await page.waitForFunction(() => document.querySelector("#app")?.dataset.screen === "book", null, { timeout: 15000 });
+  await page.locator("#app").screenshot({ path: path.join(SHOTS, "06a-book.png") });
+
+  // The group photo becomes a postcard, kept on this device.
+  await page.click("#stepper [data-step='photo'] button");
+  await page.waitForSelector(".screen-photo:not([hidden])");
+  const photo = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 800;
+    canvas.height = 600;
+    const draw = canvas.getContext("2d");
+    const sky = draw.createLinearGradient(0, 0, 0, 600);
+    sky.addColorStop(0, "#ffb36b");
+    sky.addColorStop(1, "#2f7f86");
+    draw.fillStyle = sky;
+    draw.fillRect(0, 0, 800, 600);
+    draw.fillStyle = "#111";
+    for (const [x, h] of [[180, 230], [320, 260], [460, 240], [600, 220]]) {
+      draw.beginPath();
+      draw.arc(x, 600 - h, 46, 0, Math.PI * 2);
+      draw.fill();
+      draw.fillRect(x - 60, 640 - h, 120, h);
+    }
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  await page.setInputFiles("#photo-input", { name: "group.png", mimeType: "image/png", buffer: Buffer.from(photo, "base64") });
+  await page.waitForSelector("#postcard-photo img");
+  assert.match(await page.locator("#postcard-meta").innerText(), /FRIENDS/);
+  const download = page.waitForEvent("download");
+  await page.click("#photo-save");
+  assert.equal((await download).suggestedFilename(), "huddle-postcard.png");
+  await page.locator("#app").screenshot({ path: path.join(SHOTS, "06b-photo.png") });
 
   // Each seller's own page shows the booking, made in its own window.
   for (const [index, address] of SELLERS.entries()) {
@@ -250,6 +279,7 @@ try {
 
   // A real group: the organizer starts one, a friend seals a brief on their own page
   // from the invite, and the sealed link brings it into the organizer's group.
+  await page.click("#stepper [data-step='crew'] button");
   await page.click("[data-group-tab='own']");
   await page.waitForSelector("dialog.brief-dialog[open]");
   await page.fill("#brief-name", "Tanvi");
@@ -273,7 +303,11 @@ try {
   const group = await page.locator("#friends").innerText();
   assert.match(group, /Priya/);
   assert.ok(!(await page.locator("main").innerText()).includes("7,100") && !(await page.locator("main").innerText()).includes("7100"), "the page shows a sealed budget");
-  await page.locator("#try .panel").first().screenshot({ path: path.join(SHOTS, "10-own-group.png") });
+  const crewStep = page.locator("#stepper [data-step='crew'] button");
+  if (!(await page.locator(".screen-crew").isVisible()) && (await crewStep.isEnabled())) {
+    await crewStep.click();
+  }
+  await page.locator("#app").screenshot({ path: path.join(SHOTS, "10-own-group.png") });
 
   // No model request ever held a budget.
   for (const raw of model.requests) {

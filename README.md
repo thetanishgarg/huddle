@@ -48,11 +48,12 @@ What happens, every time:
 
 ## What's new in Huddle
 
-- **A landing page that shows instead of tells.** A 3D Lantern Isle diorama (three.js,
-  bundled with the site from `scene/island.js`) with the ferry sailing, a scooter on the
-  island road and lanterns rising, floating cards for each feature, and four chapters
-  animated on scroll: Seal, Negotiate, Decide, Prove. A guided five-step card then walks a
-  first-time visitor through a real run, starting with their own AI key.
+- **One screen per step.** Key, crew, plan, deal, book, photo. The page asks for the
+  visitor's own AI key first, then walks them through the trip one big screen at a time,
+  with the agent's latest words and the one button that moves things on under each screen.
+- **The group photo postcard.** Back from the trip, drop in the group photo and Huddle
+  frames it with the trip's dates, the crew and "0 budgets leaked", saved as a PNG. The
+  photo stays in the browser.
 - **Rate limits handled.** When a provider answers HTTP 429, the page waits as long as it
   asks and sends the request again, and tells the visitor (`js/shared/rate-limit.js`).
 
@@ -136,9 +137,9 @@ flowchart LR
 
 ### Design
 
-- One page that explains itself in ten seconds: the headline, a diagram, three steps, then
-  the app: the group, the live wire and the negotiation board on the left; the chat and the
-  privacy ledger on the right.
+- Black, one lime accent, big condensed type (Anton, self-hosted). The first screen says
+  what Huddle is in two lines; the planner below takes one step at a time; the agent console
+  under it shows the chat, the privacy ledger, the live wire and every round.
 - Two groups, one tap apart: the example group for a quick try, and *Your own group* with
   invite links that work on any phone.
 - The board shows each round as it happens: each seller's status (list price, bid accepted,

@@ -3,351 +3,216 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Huddle · Plan a group trip. Nobody reveals their budget.</title>
-  <meta name="description" content="Huddle is an open agentic website for group trips. Each friend seals their budget on their own phone, Huddle's agent negotiates with independent seller sites, and fair rules, not an AI, find the one deal that fits everyone.">
-  <meta name="theme-color" content="#1e1b4b">
+  <title>Huddle · The trip, handled. Nobody says their budget.</title>
+  <meta name="description" content="Huddle plans a group trip without anyone saying their budget out loud. Everyone seals theirs, Huddle's agent haggles with the ferry, the stay and the scooters on their own sites, and fair rules pick the deal that fits all of you.">
+  <meta name="theme-color" content="#0a0a0a">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="agent-manifest" href="agent-manifest.json">
+  <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="js/huddle-view.js"></script>
   <script type="module" src="site.js"></script>
-  <script type="module" src="js/landing.js"></script>
 </head>
 <body class="huddle-home">
-  <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header">
-    <div class="wrap">
-      <a class="brand" href="./"><img src="favicon.svg" alt="" width="30" height="30"> Huddle</a>
-      <nav class="site-nav" aria-label="Main">
-        <a href="#seal">How it works</a>
-        <a href="#trust">Why it's safe</a>
-        <a href="#sellers">Sellers</a>
-        <a href="#callable">Developers</a>
-      </nav>
-      <a class="button header-cta" href="#try">Try it</a>
-    </div>
+  <a class="skip-link" href="#app">Skip to the planner</a>
+  <header class="topbar">
+    <a class="logo" href="./">HUDDLE</a>
+    <nav aria-label="Main">
+      <a href="#fair">How it's fair</a>
+      <a href="#console">Agent console</a>
+      <a class="pill-link" href="#app">Plan a trip</a>
+    </nav>
   </header>
+
   <main id="main">
-    <section class="stage" aria-labelledby="stage-title">
-      <div class="wrap stage-grid">
-        <div class="stage-copy">
-          <p class="hello">Hello, group chat 👋</p>
-          <h1 id="stage-title">Plan the trip.<br><em>Keep the budget.</em></h1>
-          <p class="stage-sub">Friends seal their budgets. Agents negotiate. Fair rules decide.</p>
-          <div class="stage-actions">
-            <a class="button big" href="#try">Try it live</a>
-            <button type="button" class="button big ghost" id="start-own">Plan with friends</button>
-          </div>
-        </div>
-
-        <div class="diorama">
-          <canvas id="island" aria-label="Lantern Isle in 3D: a ferry sails around the island, a scooter rides its road, and paper lanterns rise into the sky."></canvas>
-          <img class="island-fallback" src="favicon.svg" alt="" hidden>
-
-          <article class="float ticket" aria-label="A sealed brief">
-            <div class="ticket-main">
-              <p class="kicker">Sealed brief</p>
-              <p class="ticket-name">Zoya</p>
-              <p class="ticket-row"><span>Budget</span><code class="scramble" data-plain="₹8,500" data-sealed="HB1·kG8_YVif·Q0">₹8,500</code></p>
-            </div>
-            <div class="ticket-stub" aria-hidden="true"><span class="lock">🔒</span><span class="barcode"></span></div>
-          </article>
-
-          <article class="float ledger-card" aria-label="Privacy ledger">
-            <div class="ledger-big"><strong class="count" data-to="0">0</strong><span>budgets reached<br>the AI</span></div>
-            <ol class="ticks" aria-hidden="true">
-              <li><span>Planner</span><b>✓</b></li><li><span>Ferry</span><b>✓</b></li><li><span>Stays</span><b>✓</b></li><li><span>Scooters</span><b>✓</b></li><li><span>Planner</span><b>✓</b></li>
-            </ol>
-          </article>
-
-          <article class="float deal-float" aria-label="The deal">
-            <p class="kicker">Deal found</p>
-            <p class="deal-float-total">₹23,930</p>
-            <div class="avatars" aria-label="Fits all four friends"><span class="d1">A</span><span class="d2">K</span><span class="d3">M</span><span class="d4">R</span><em>✓ fits all 4</em></div>
-          </article>
-
-          <article class="float wire-float" aria-label="Agents negotiating">
-            <svg viewBox="0 0 220 120" aria-hidden="true">
-              <path id="wf1" d="M30 60 C90 60 110 20 190 20"/><path id="wf2" d="M30 60 H190"/><path id="wf3" d="M30 60 C90 60 110 100 190 100"/>
-              <circle r="4" class="pk"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#wf1"/></animateMotion></circle>
-              <circle r="4" class="pk"><animateMotion dur="2.2s" begin=".7s" repeatCount="indefinite"><mpath href="#wf2"/></animateMotion></circle>
-              <circle r="4" class="pk"><animateMotion dur="2.2s" begin="1.4s" repeatCount="indefinite"><mpath href="#wf3"/></animateMotion></circle>
-              <circle cx="30" cy="60" r="14" class="hub"/><text x="30" y="64" text-anchor="middle">H</text>
-              <text x="200" y="24">⛴️</text><text x="200" y="64">🏡</text><text x="200" y="104">🛵</text>
-            </svg>
-            <p class="kicker">Agents negotiating</p>
-          </article>
-        </div>
-      </div>
-
-      <nav class="dock" aria-label="See how it works">
-        <a href="#seal"><span aria-hidden="true">🔒</span>Seal</a>
-        <a href="#negotiate"><span aria-hidden="true">🤝</span>Negotiate</a>
-        <a class="dock-go" href="#try" aria-label="Try it live"><span aria-hidden="true">➜</span></a>
-        <a href="#decide"><span aria-hidden="true">⚖️</span>Decide</a>
-        <a href="#prove"><span aria-hidden="true">🧾</span>Prove</a>
-      </nav>
+    <section class="intro" aria-labelledby="intro-title">
+      <h1 id="intro-title" class="mega">HUDDLE</h1>
+      <p class="tagline">THE TRIP, HANDLED.</p>
+      <p class="tagline lime">NO MORE “BHAI, BUDGET KITNA HAI?”</p>
+      <p class="intro-sub">Everyone seals their budget. Huddle's agent haggles with the ferry, the stay and the scooters. Fair rules pick the deal that fits all of you.</p>
+      <a class="btn btn-lime btn-xl" href="#app">LET'S PLAN <span aria-hidden="true">→</span></a>
     </section>
 
-    <section class="chapter" id="seal" aria-labelledby="seal-title">
-      <div class="wrap chapter-grid">
-        <div class="chapter-copy">
-          <p class="chapter-num">01</p>
-          <h2 id="seal-title">Seal</h2>
-          <p>Each friend's budget is encrypted on their own phone. Huddle only ever shows a lock.</p>
-        </div>
-        <div class="scene seal-scene" aria-hidden="true">
-          <div class="phone">
-            <div class="phone-notch"></div>
-            <p class="phone-label">Your budget</p>
-            <p class="phone-field"><code class="scramble big-scramble" data-plain="₹8,500" data-sealed="HB1·7Ys9kQ2v">₹8,500</code></p>
-            <div class="phone-lock"><span class="shackle"></span><span class="body"></span></div>
-            <p class="phone-sent">Sealed ✓</p>
-          </div>
-          <div class="cipher-trail"><span>HB1.kG8_YVif</span><span>BLhEZHLc1t4h</span><span>vDNKerCrFpUi</span></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="chapter alt" id="negotiate" aria-labelledby="negotiate-title">
-      <div class="wrap chapter-grid flip">
-        <div class="chapter-copy">
-          <p class="chapter-num">02</p>
-          <h2 id="negotiate-title">Negotiate</h2>
-          <p>Huddle's agent talks to each seller's own agent, on its own website. Sellers answer by their own rules.</p>
-        </div>
-        <div class="scene nego-scene" aria-hidden="true">
-          <svg viewBox="0 0 520 340">
-            <path class="lane" id="nl1" d="M110 170 C230 170 260 60 380 60"/>
-            <path class="lane" id="nl2" d="M110 170 H380"/>
-            <path class="lane" id="nl3" d="M110 170 C230 170 260 280 380 280"/>
-            <g class="packets">
-              <rect width="16" height="11" rx="3" class="pk-out"><animateMotion dur="2.6s" repeatCount="indefinite" rotate="auto"><mpath href="#nl1"/></animateMotion></rect>
-              <rect width="16" height="11" rx="3" class="pk-out"><animateMotion dur="2.6s" begin=".8s" repeatCount="indefinite" rotate="auto"><mpath href="#nl2"/></animateMotion></rect>
-              <rect width="16" height="11" rx="3" class="pk-out"><animateMotion dur="2.6s" begin="1.6s" repeatCount="indefinite" rotate="auto"><mpath href="#nl3"/></animateMotion></rect>
-              <circle r="6" class="pk-back"><animateMotion dur="2.6s" begin="1.3s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#nl2"/></animateMotion></circle>
-              <circle r="6" class="pk-back"><animateMotion dur="2.6s" begin="2.1s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#nl3"/></animateMotion></circle>
-            </g>
-            <g class="hub-node"><circle cx="90" cy="170" r="52"/><text x="90" y="166" text-anchor="middle" class="hub-t">Huddle</text><text x="90" y="186" text-anchor="middle" class="hub-s">agent</text></g>
-          </svg>
-          <div class="seller-chip s1"><span>⛴️ Ferry</span><b class="bad">Friday full</b><b>Saturday ✓</b></div>
-          <div class="seller-chip s2"><span>🏡 Driftwood</span><s>₹15,910</s><b class="good">₹<span class="count" data-from="15910" data-to="14760">15,910</span> accepted</b></div>
-          <div class="seller-chip s3"><span>🛵 Sea Sprite</span><s>₹3,700</s><b class="warn">₹<span class="count" data-from="3700" data-to="3570">3,700</span> counter</b></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="chapter" id="decide" aria-labelledby="decide-title">
-      <div class="wrap chapter-grid">
-        <div class="chapter-copy">
-          <p class="chapter-num">03</p>
-          <h2 id="decide-title">Decide</h2>
-          <p>Plain rules, not the AI, check every offer against every budget and split the bill. Everyone approves.</p>
-        </div>
-        <div class="scene decide-scene" aria-hidden="true">
-          <div class="total-orb"><span>Total</span><strong>₹<span class="count" data-from="25210" data-to="23930">25,210</span></strong><em>saved ₹1,280</em></div>
-          <div class="shares-fly">
-            <div class="coin c1"><span class="d1">A</span><b>₹5,983</b><i>✓</i></div>
-            <div class="coin c2"><span class="d2">K</span><b>₹5,983</b><i>✓</i></div>
-            <div class="coin c3"><span class="d3">M</span><b>₹5,982</b><i>✓</i></div>
-            <div class="coin c4"><span class="d4">R</span><b>₹5,982</b><i>✓</i></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="chapter dark" id="prove" aria-labelledby="prove-title">
-      <div class="wrap chapter-grid flip">
-        <div class="chapter-copy">
-          <p class="chapter-num">04</p>
-          <h2 id="prove-title">Prove</h2>
-          <p>Every message to the AI is checked for the budgets, live, as you watch.</p>
-        </div>
-        <div class="scene prove-scene" aria-hidden="true">
-          <div class="terminal">
-            <div class="term-bar"><i></i><i></i><i></i><span>privacy ledger</span></div>
-            <ol class="term-lines">
-              <li>planner → model <b>✓ no budget</b></li>
-              <li>ferry desk → model <b>✓ no budget</b></li>
-              <li>driftwood desk → model <b>✓ no budget</b></li>
-              <li>sea sprite desk → model <b>✓ no budget</b></li>
-              <li>planner → model <b>✓ no budget</b></li>
-              <li>driftwood desk → model <b>✓ no budget</b></li>
-            </ol>
-            <div class="term-foot"><span><span class="count" data-from="0" data-to="42">0</span> messages</span><strong>0 budgets</strong></div>
-          </div>
-          <div class="stamp">VERIFIED</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="block try" id="try" aria-labelledby="try-heading">
-      <div class="wrap">
-        <div class="try-head">
-          <div>
-            <h2 id="try-heading">Try it live</h2>
-            <p class="muted">A real run with your own AI key. One button per step.</p>
-          </div>
-        </div>
-
-        <ol class="stepper" id="stepper" aria-label="Your progress">
-          <li data-step="connect"><span>1</span>Connect AI</li>
-          <li data-step="plan"><span>2</span>Plan</li>
-          <li data-step="negotiate"><span>3</span>Negotiate</li>
-          <li data-step="lock"><span>4</span>Agree</li>
-          <li data-step="book"><span>5</span>Book</li>
+    <section class="app" id="app" data-screen="key" aria-label="Plan a trip">
+      <div class="app-bar">
+        <ol class="progress" id="stepper" aria-label="Your progress">
+          <li data-step="key"><button type="button">KEY</button></li>
+          <li data-step="crew"><button type="button">CREW</button></li>
+          <li data-step="plan"><button type="button">PLAN</button></li>
+          <li data-step="deal"><button type="button">DEAL</button></li>
+          <li data-step="book"><button type="button">BOOK</button></li>
+          <li data-step="photo"><button type="button">PHOTO</button></li>
         </ol>
+        <a class="leak-pill" href="#ledger" id="leak-pill"><span id="leak-count">0</span> BUDGETS LEAKED</a>
+      </div>
 
-        <div class="next-card" id="next-card" aria-live="polite">
-          <div class="next-text">
-            <p class="next-eyebrow" id="next-eyebrow">Next step</p>
-            <h3 id="next-title">Connecting…</h3>
-            <p id="next-body" class="muted"></p>
+      <!-- Step 1: the visitor's own AI key -->
+      <div class="screen screen-key" data-for="key">
+        <p class="eyebrow"><span class="dot"></span> STEP 1 · CONNECT</p>
+        <h2 class="huge">PASTE YOUR<br>AI KEY.</h2>
+        <p class="lead">It stays in this browser and goes only to your provider.</p>
+        <form class="key-form" id="key-form">
+          <label class="sr-only" for="quick-key">Your API key</label>
+          <input id="quick-key" type="password" autocomplete="off" spellcheck="false" placeholder="gsk_… · sk-… · AIza…">
+          <button type="submit" class="btn btn-lime btn-lg">CONNECT</button>
+        </form>
+        <p class="field-error" id="key-error" role="alert" hidden></p>
+        <p class="providers">Free keys: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq ↗</a> <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio ↗</a> · OpenAI, Anthropic, OpenRouter and Otari work too.</p>
+        <p class="status-line" id="assistant-status" role="status">Starting Huddle's agent…</p>
+      </div>
+
+      <!-- Step 2: the crew and their sealed briefs -->
+      <div class="screen screen-crew" data-for="crew">
+        <div class="screen-head">
+          <div>
+            <p class="eyebrow"><span class="dot"></span> STEP 2 · CREW <span class="count-pill" id="group-size"></span></p>
+            <h2 class="huge">WHO'S COMING?</h2>
+            <p class="lead" id="group-note"></p>
           </div>
-          <div class="next-action" id="next-action"></div>
-        </div>
-
-        <div class="app-grid">
-          <div class="app-main">
-            <div class="panel">
-              <div class="panel-head">
-                <h2>The group</h2>
-                <span class="badge" id="group-size"></span>
-              </div>
-              <div class="tabs" role="tablist" aria-label="Which group">
-                <button type="button" role="tab" class="tab" data-group-tab="example" aria-selected="true">Example group</button>
-                <button type="button" role="tab" class="tab" data-group-tab="own" aria-selected="false">Your own group</button>
-              </div>
-              <p class="muted small" id="group-note"></p>
-              <ul class="friends" id="friends"></ul>
-              <div class="group-actions" id="example-tools">
-                <button type="button" class="secondary small-button" id="add-friend">Add a friend</button>
-                <button type="button" class="secondary small-button" id="reset-group">Reset the example group</button>
-              </div>
-              <div class="invite" id="own-tools" hidden>
-                <p class="invite-title"><strong>Invite your friends.</strong> Each one opens this link on their phone, fills in their brief and sends back a sealed link. Their budget is encrypted before it leaves their phone.</p>
-                <p class="code-line" id="invite-link"></p>
-                <div class="group-actions">
-                  <button type="button" class="small-button" id="invite-share">Share the invite</button>
-                  <button type="button" class="secondary small-button" id="invite-copy">Copy the invite link</button>
-                </div>
-                <form class="paste" id="paste-form">
-                  <label for="paste-sealed">A friend sent their sealed link? Open it in this browser, or paste it here:</label>
-                  <div class="paste-row"><input id="paste-sealed" placeholder="…/huddle/#sealed=HB1.…" autocomplete="off"><button type="submit" class="small-button">Add brief</button></div>
-                </form>
-                <p class="small muted" id="invite-status" role="status"></p>
-                <p class="tiny"><button type="button" class="linklike" id="forget-group">Delete this group from this browser</button></p>
-              </div>
-            </div>
-
-            <div class="panel">
-              <div class="panel-head">
-                <h2>Live wire</h2>
-                <span class="badge">what the agent sends each seller</span>
-              </div>
-              <div class="wire" id="wire" aria-live="polite"></div>
-              <p class="small wire-caption" id="wire-caption"></p>
-            </div>
-
-            <div class="panel">
-              <div class="panel-head">
-                <h2>Offers and deal</h2>
-                <span class="badge" id="round-count"></span>
-              </div>
-              <div class="board" id="board" aria-live="polite"></div>
-              <p class="board-foot"><button type="button" class="secondary small-button" id="reset-board">Start over</button></p>
-            </div>
+          <div class="tabs" role="tablist" aria-label="Which crew">
+            <button type="button" role="tab" class="tab" data-group-tab="example" aria-selected="true">EXAMPLE CREW</button>
+            <button type="button" role="tab" class="tab" data-group-tab="own" aria-selected="false">YOUR CREW</button>
           </div>
+        </div>
+        <ul class="crew" id="friends"></ul>
+        <div class="crew-tools" id="example-tools">
+          <button type="button" class="btn btn-ghost" id="add-friend">+ ADD A FRIEND</button>
+          <button type="button" class="btn btn-ghost" id="reset-group">RESET</button>
+        </div>
+        <div class="invite" id="own-tools" hidden>
+          <p class="invite-title">Send this to the group chat. Each friend seals their budget on their own phone.</p>
+          <p class="code-line" id="invite-link"></p>
+          <div class="crew-tools">
+            <button type="button" class="btn btn-lime" id="invite-share">SHARE INVITE</button>
+            <button type="button" class="btn btn-ghost" id="invite-copy">COPY LINK</button>
+          </div>
+          <form class="paste" id="paste-form">
+            <label for="paste-sealed">Got a sealed link back? Open it here, or paste it:</label>
+            <div class="paste-row"><input id="paste-sealed" placeholder="…/huddle/#sealed=HB1.…" autocomplete="off"><button type="submit" class="btn btn-ghost">ADD</button></div>
+          </form>
+          <p class="status-line" id="invite-status" role="status"></p>
+          <button type="button" class="linklike" id="forget-group">Delete this crew from this browser</button>
+        </div>
+      </div>
 
-          <aside class="app-side">
-            <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
-              <div class="panel-head">
-                <h2 id="assistant-heading">Huddle's agent</h2>
-                <span class="badge">chat</span>
-              </div>
-              <p id="assistant-status" class="small muted" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
-              <div id="agent-app">
-                <div data-ns-slot="header"></div>
-                <div class="assistant-panels">
-                  <div data-ns-slot="chat"></div>
-                  <div data-ns-slot="agents"></div>
-                </div>
-                <div data-ns-slot="settings"></div>
-              </div>
-              <div class="prompt-chips" aria-label="Or ask">
-                <button type="button" data-prompt="Plan our Lantern Isle weekend, this Friday to Sunday.">Plan our weekend</button>
-                <button type="button" data-prompt="Yes, try the dates the arbiter suggested.">Try the suggested dates</button>
-                <button type="button" data-prompt="Go ahead and send the bids.">Send the bids</button>
-                <button type="button" data-prompt="Lock the deal.">Lock the deal</button>
-                <button type="button" data-prompt="Book everything for us.">Book everything</button>
-              </div>
-            </section>
+      <!-- Steps 3 and 4: the negotiation, then the deal -->
+      <div class="screen screen-deal" data-for="plan deal">
+        <div class="deck">
+          <div class="deck-a">
+            <p class="eyebrow"><span class="dot live"></span> <span id="deck-eyebrow">ROUND 1</span></p>
+            <h2 class="huge" id="deck-title">LET'S FIND A WEEKEND.</h2>
+            <p class="lead" id="deck-body"></p>
+            <ul class="sellers-live" id="sellers-live"></ul>
+          </div>
+          <div class="deck-b" id="deck-b" aria-hidden="true"></div>
+        </div>
+      </div>
 
-            <section class="panel ledger" id="ledger" aria-labelledby="ledger-heading">
-              <div class="panel-head">
-                <h2 id="ledger-heading">Privacy ledger</h2>
-                <span class="badge good">live</span>
-              </div>
-              <p class="small muted">Every message this page sends to an AI is listed here and checked for the sealed budgets, written any way: 5000, 5,000 or 5.000.</p>
-              <dl class="ledger-stats">
-                <div><dt>Messages to the AI</dt><dd id="ledger-messages">0</dd></div>
-                <div><dt>Agents</dt><dd id="ledger-agents">0</dd></div>
-                <div class="ledger-leak-stat"><dt>Held a budget</dt><dd id="ledger-leaks">0</dd></div>
-              </dl>
-              <p class="ledger-verdict" id="ledger-verdict" role="status"></p>
-              <details class="ledger-details">
-                <summary>Show every message</summary>
-                <ol class="ledger-log" id="ledger-log"></ol>
-              </details>
-            </section>
-          </aside>
+      <!-- Step 5: booking -->
+      <div class="screen screen-book" data-for="book">
+        <p class="eyebrow"><span class="dot"></span> STEP 5 · BOOK</p>
+        <h2 class="huge" id="book-title">LOCKED IN.</h2>
+        <p class="lead" id="book-body"></p>
+        <ul class="sellers-live" id="book-sellers"></ul>
+      </div>
+
+      <!-- Step 6: the group photo postcard -->
+      <div class="screen screen-photo" data-for="photo">
+        <div class="photo-grid">
+          <div>
+            <p class="eyebrow"><span class="dot"></span> STEP 6 · MEMORIES</p>
+            <h2 class="huge">DROP THE<br>GROUP PHOTO.</h2>
+            <p class="lead">Back from the trip? Add your photo and Huddle makes the postcard. It stays on this device.</p>
+            <div class="crew-tools">
+              <label class="btn btn-lime btn-lg file-btn"><input type="file" id="photo-input" accept="image/*"> CHOOSE A PHOTO</label>
+              <button type="button" class="btn btn-ghost btn-lg" id="photo-save" hidden>SAVE POSTCARD</button>
+            </div>
+            <button type="button" class="linklike" id="photo-clear" hidden>Remove the photo</button>
+          </div>
+          <figure class="postcard" id="postcard">
+            <div class="postcard-photo" id="postcard-photo"><span>YOUR PHOTO HERE</span></div>
+            <figcaption>
+              <strong id="postcard-title">LANTERN ISLE</strong>
+              <span id="postcard-meta">Plan a trip to fill this in</span>
+              <em>0 BUDGETS LEAKED</em>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <!-- The one action that moves the trip on, under every screen -->
+      <div class="action-bar" id="next-card" aria-live="polite">
+        <div class="agent-line">
+          <span class="agent-tag">AGENT</span>
+          <span class="agent-says" id="agent-says">Waiting for your key.</span>
+        </div>
+        <p class="sr-only"><span id="next-eyebrow"></span> <span id="next-title"></span> <span id="next-body"></span></p>
+        <div class="action-buttons" id="next-action"></div>
+      </div>
+    </section>
+
+    <section class="console" id="console" aria-labelledby="console-title">
+      <div class="console-head">
+        <h2 id="console-title" class="big">AGENT CONSOLE</h2>
+        <p class="lead">Everything the agents say and send, as it happens.</p>
+      </div>
+      <div class="console-grid">
+        <section id="assistant" class="assistant panel" aria-label="Chat with Huddle's agent">
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <div class="assistant-panels">
+              <div data-ns-slot="chat"></div>
+              <div data-ns-slot="agents"></div>
+            </div>
+            <div data-ns-slot="settings"></div>
+          </div>
+          <div class="prompt-chips" aria-label="Quick asks">
+            <button type="button" data-prompt="Plan our Lantern Isle weekend, this Friday to Sunday.">Plan our weekend</button>
+            <button type="button" data-prompt="Yes, try the dates the arbiter suggested.">Try the suggested dates</button>
+            <button type="button" data-prompt="Go ahead and send the bids.">Send the bids</button>
+            <button type="button" data-prompt="Lock the deal.">Lock the deal</button>
+            <button type="button" data-prompt="Book everything for us.">Book everything</button>
+          </div>
+        </section>
+        <div class="console-side">
+          <section class="panel ledger" id="ledger" aria-labelledby="ledger-heading">
+            <h3 id="ledger-heading">PRIVACY LEDGER</h3>
+            <dl class="ledger-stats">
+              <div><dt>To the AI</dt><dd id="ledger-messages">0</dd></div>
+              <div><dt>Agents</dt><dd id="ledger-agents">0</dd></div>
+              <div class="ledger-leak-stat"><dt>Leaked</dt><dd id="ledger-leaks">0</dd></div>
+            </dl>
+            <p class="ledger-verdict" id="ledger-verdict" role="status"></p>
+            <details class="ledger-details">
+              <summary>Every message</summary>
+              <ol class="ledger-log" id="ledger-log"></ol>
+            </details>
+          </section>
+          <section class="panel" aria-labelledby="wire-heading">
+            <h3 id="wire-heading">LIVE WIRE</h3>
+            <div class="wire" id="wire"></div>
+            <p class="wire-caption" id="wire-caption"></p>
+          </section>
+          <section class="panel" aria-labelledby="board-heading">
+            <h3 id="board-heading">ROUNDS <span class="count-pill" id="round-count"></span></h3>
+            <div class="board" id="board" aria-live="polite"></div>
+            <button type="button" class="linklike" id="reset-board">Start over</button>
+          </section>
         </div>
       </div>
     </section>
 
-    <section class="block alt" id="trust" aria-labelledby="trust-heading">
-      <div class="wrap">
-        <h2 id="trust-heading" class="center">Why it's safe</h2>
-        <ul class="trust-grid">
-          <li><span class="trust-icon" aria-hidden="true">⚖️</span><strong>No AI touches the money.</strong> <a href="js/arbiter.js">Plain code</a> decides dates, bids and shares.</li>
-          <li><span class="trust-icon" aria-hidden="true">🔐</span><strong>Sealed for real.</strong> Briefs are encrypted on each phone (ECDH P-256 + AES-GCM) and never reach a server.</li>
-          <li><span class="trust-icon" aria-hidden="true">🧾</span><strong>Proof, not promises.</strong> The privacy ledger checks every AI message for budgets, live.</li>
-          <li><span class="trust-icon" aria-hidden="true">🏷️</span><strong>Offer codes, not chat.</strong> The AI can pass an offer on but can't change it.</li>
-          <li><span class="trust-icon" aria-hidden="true">🏪</span><strong>Sellers keep their floor.</strong> Each answers bids by its own private rules.</li>
-          <li><span class="trust-icon" aria-hidden="true">✅</span><strong>Everyone approves.</strong> Each friend ticks their share. Each seller books on its own site.</li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="block" id="sellers" aria-labelledby="sellers-heading">
-      <div class="wrap">
-        <h2 id="sellers-heading" class="center">Three independent seller sites</h2>
-        <p class="center muted section-lede">Each with its own agent, prices and rules.</p>
-        <div class="cards seller-cards" id="seller-cards"></div>
-      </div>
-    </section>
-
-    <section class="block alt" id="callable" aria-labelledby="callable-heading">
-      <div class="wrap two-col">
-        <div>
-          <h2 id="callable-heading">For developers: any agentic site can call Huddle</h2>
-          <p>Huddle's network is public and callable. A group chat, a club site or a travel agent can hand Huddle a group decision: list Huddle's network URL in an agent's <code>tools</code>, pass the members' briefs as private context in the <code>group_briefs</code> field, and Huddle's arbiter plans the round and settles the offer codes in a frame on Huddle's own site. No model on either side sees the budgets.</p>
-          <p class="small muted">Agent files: <a href="agent-manifest.json">agent-manifest.json</a> · <a href="huddle.network.json">huddle.network.json</a> · <a href="bridge/bridge-actions.js">bridge/bridge-actions.js</a></p>
-        </div>
-        <pre class="snippet" aria-label="Example of calling Huddle from another site"><code>{
-  "name": "club_assistant",
-  "tools": ["@@HUDDLE_NETWORK_URL@@"],
-  "allow": {
-    "to_downstream": { "sly_data": ["group_briefs"] }
-  }
-}</code></pre>
-      </div>
+    <section class="fair" id="fair" aria-label="How Huddle stays fair">
+      <ul>
+        <li><strong>NO AI TOUCHES THE MONEY.</strong><span><a href="js/arbiter.js">Plain code</a> picks dates, bids and shares.</span></li>
+        <li><strong>BUDGETS NEVER LEAVE THE PHONE.</strong><span>Encrypted where they're typed. The ledger proves the AI never saw one.</span></li>
+        <li><strong>SELLERS KEEP THEIR OWN RULES.</strong><span>Three independent sites, each with its own agent: <span id="seller-cards" class="seller-links"></span></span></li>
+      </ul>
     </section>
   </main>
-  <footer class="site-footer">
-    <div class="wrap">
-      <p>Huddle is an entry in the <a href="https://cognizant-agenticweb.devpost.com/">Open Agentic Web Challenge</a>. Lantern Isle and its businesses are made up: nothing is booked or charged, and bookings stay in your browser. Open source under the Apache License 2.0.</p>
-    </div>
+
+  <footer class="foot" id="callable">
+    <p>Built for the <a href="https://cognizant-agenticweb.devpost.com/">Open Agentic Web Challenge</a>. Any agentic site can call Huddle: <a href="huddle.network.json">network</a> · <a href="agent-manifest.json">manifest</a> · <a href="bridge/bridge-actions.js">bridge</a>. Lantern Isle and its businesses are made up; nothing is charged.</p>
   </footer>
 </body>
 </html>

@@ -90,7 +90,7 @@ class HuddleView {
     this.renderGroup(page);
     this.renderWire(page);
     this.renderBoard(page);
-    this.renderNext(page);
+    this.renderFlow(page);
   }
 
   /**
@@ -100,127 +100,355 @@ class HuddleView {
    */
   setAssistant(state) {
     this.assistant = { ...this.assistant, ...state };
-    this.renderNext(App.page);
+    this.renderFlow(App.page);
   }
 
+  /** The steps in order. */
+  static STEPS = ["key", "crew", "plan", "deal", "book", "photo"];
+
   /**
-   * The one next step the visitor can take, worked out from the agent and the board.
+   * The step the trip has reached, from the agent and the board.
    *
    * :param page: App.page.
-   * :return: {step, eyebrow, title, body, prompt, button, form}.
+   * :return: One of STEPS.
    */
-  nextStep(page) {
+  reached(page) {
     const assistant = this.assistant || {};
-    const round = page.current();
-    const verdict = round?.verdict;
-    if (assistant.failed) {
-      return { step: "connect", title: "The agent couldn't load", body: "Reload the page to try again. The group and the board still work without it." };
-    }
-    if (!assistant.ready) {
-      return { step: "connect", title: "Starting Huddle's agent…", body: "This takes a second." };
-    }
-    if (assistant.needsKey) {
-      return { step: "connect", title: "Connect an AI model", body: "Paste an API key from any provider below. Groq and Google AI Studio give free keys in about a minute. The key stays in this browser and goes only to that provider.", form: true };
+    if (!assistant.ready || assistant.needsKey) {
+      return "key";
     }
     if (page.deal) {
-      return { step: "book", title: "Book with each seller", body: `Deal ${page.deal.reference} is locked. Each seller opens its own window, where you type your name and email. Nothing is charged.`, prompt: "Book everything for us.", button: "Book everything" };
+      return "book";
     }
     if (page.checkLock().ok) {
-      return { step: "lock", title: "Everyone approves the deal", body: `${HuddleView.rupees(verdict.total)} fits all ${page.vault.length} friends. Each friend ticks their own share before anything is locked.`, prompt: "Lock the deal.", button: "Lock the deal" };
+      return "deal";
     }
-    if (page.mode === "own" && page.vault.length < 2) {
-      return { step: "plan", title: "Waiting for your friends' briefs", body: "Send the invite link in your group chat. Each sealed brief shows up in the group as a lock." };
+    if (page.rounds.length || this.planning) {
+      return "plan";
     }
-    if (verdict?.status === "over_budget") {
-      return { step: "negotiate", title: "Send the bids", body: `These offers are over one friend's budget. The rules worked out fair bids: ${verdict.bids.map((bid) => `${bid.seller} ${HuddleView.rupees(bid.bid)}`).join(", ")}. Each seller answers by its own rules.`, prompt: "Go ahead and send the bids.", button: "Send the bids" };
-    }
-    if (verdict?.status === "waiting" || (round && !verdict)) {
-      return { step: "negotiate", title: "Waiting for the sellers", body: "Some sellers haven't answered yet.", prompt: "Ask the sellers that haven't answered again, then settle.", button: "Ask them again" };
-    }
-    if (verdict && verdict.suggestedStarts?.length) {
-      return { step: "plan", title: "Try the dates the rules suggested", body: verdict.suggestion || "", prompt: "Yes, try the dates the arbiter suggested.", button: "Try those dates" };
-    }
-    if (verdict) {
-      return { step: "plan", title: "Change the plan", body: verdict.suggestion || verdict.summary, prompt: "What could we change so it works for everyone?", button: "Ask what to change" };
-    }
-    return { step: "plan", title: "Plan the weekend", body: "Huddle's agent asks the ferry, the guesthouse and the scooter rental for this Friday to Sunday, each on its own website. Watch the live wire.", prompt: "Plan our Lantern Isle weekend, this Friday to Sunday.", button: "Plan our weekend" };
+    return "crew";
   }
 
   /**
-   * Draw the step guide and the next-step card.
+   * What the action bar offers on a screen: buttons, and the agent's line.
+   *
+   * :param page: App.page.
+   * :param screen: The screen shown.
+   * :param busy: True while the agent works.
+   * :return: {title (for tests and screen readers), buttons: [{label, prompt, go, primary, lock}]}.
+   */
+  actions(page, screen, busy) {
+    const round = page.current();
+    const verdict = round?.verdict;
+    if (screen === "key") {
+      return { title: "Connect an AI model", buttons: [] };
+    }
+    if (screen === "crew") {
+      const short = page.vault.length < 2;
+      return { title: "Plan the weekend", buttons: [{ label: short ? "WAITING FOR THE CREW" : "PLAN THE WEEKEND →", prompt: "Plan our Lantern Isle weekend, this Friday to Sunday.", primary: true, disabled: short }] };
+    }
+    if (screen === "plan") {
+      const back = { label: "CHANGE THE CREW", go: "crew" };
+      if (busy || !verdict) {
+        return { title: "Huddle is negotiating", buttons: [back] };
+      }
+      if (verdict.status === "over_budget") {
+        return { title: "Send the bids", buttons: [{ label: "SEND THE BIDS →", prompt: "Go ahead and send the bids.", primary: true }, back] };
+      }
+      if (verdict.status === "waiting") {
+        return { title: "Ask the sellers again", buttons: [{ label: "ASK AGAIN →", prompt: "Ask the sellers that haven't answered again, then settle.", primary: true }, back] };
+      }
+      if (verdict.suggestedStarts?.length) {
+        return { title: "Try the dates the rules suggested", buttons: [{ label: `TRY ${Dates.short(verdict.suggestedStarts[0]).toUpperCase()} →`, prompt: "Yes, try the dates the arbiter suggested.", primary: true }, back] };
+      }
+      return { title: "Change the plan", buttons: [{ label: "WHAT COULD WE CHANGE?", prompt: "What could we change so it works for everyone?", primary: true }, back] };
+    }
+    if (screen === "deal") {
+      return { title: "Everyone approves the deal", buttons: [{ label: "LOCK IT IN →", prompt: "Lock the deal.", primary: true }, { label: "SEE THE ROUNDS", go: "plan" }] };
+    }
+    if (screen === "book") {
+      return { title: "Book with each seller", buttons: [{ label: "BOOK EVERYTHING →", prompt: "Book everything for us.", primary: true }, { label: "ADD THE GROUP PHOTO", go: "photo" }] };
+    }
+    return { title: "Add the group photo", buttons: [{ label: "← BACK TO THE TRIP", go: this.reached(page) }] };
+  }
+
+  /**
+   * The agent's latest words for the action bar.
+   *
+   * :param busy: True while the agent works.
+   * :return: The text.
+   */
+  agentLine(busy) {
+    if (this.waiting && this.waiting.until > Date.now()) {
+      return `Your provider asked for a pause. Carrying on in ${Math.max(1, Math.round((this.waiting.until - Date.now()) / 1000))} s.`;
+    }
+    if (document.querySelector("#agent-app .ns-consent-actions")) {
+      return "Allow each seller in the agent console below.";
+    }
+    const replies = [...document.querySelectorAll("#ns-msgs .ns-msg.bot:not(.ns-consent)")];
+    const last = replies[replies.length - 1];
+    const text = last?.innerText?.replace(/\s+/g, " ").trim() || "";
+    if (busy) {
+      return text && last?.classList.contains("ns-turn-status") ? text : "Talking to the sellers' agents…";
+    }
+    if (!this.assistant?.ready || this.assistant?.needsKey) {
+      return "Waiting for your key.";
+    }
+    return HuddleView.clip(text || "Ready when you are.", 150);
+  }
+
+  /**
+   * Show the screen for the step, and the action bar under it.
    *
    * :param page: App.page.
    */
-  renderNext(page) {
-    const card = document.querySelector("#next-card");
-    if (!card) {
+  renderFlow(page) {
+    const app = document.querySelector("#app");
+    if (!app) {
       return;
     }
-    const next = this.nextStep(page);
-    const order = ["connect", "plan", "negotiate", "lock", "book"];
-    const at = order.indexOf(next.step);
+    const reached = this.reached(page);
+    if (reached !== this.lastReached) {
+      this.viewing = null;
+      this.lastReached = reached;
+    }
+    const screen = this.viewing || reached;
+    app.dataset.screen = screen;
+    for (const panel of app.querySelectorAll(".screen")) {
+      panel.hidden = !panel.dataset.for.split(" ").includes(screen);
+    }
+    const at = HuddleView.STEPS.indexOf(reached);
     for (const item of document.querySelectorAll("#stepper [data-step]")) {
-      const index = order.indexOf(item.dataset.step);
+      const index = HuddleView.STEPS.indexOf(item.dataset.step);
+      const open = item.dataset.step === "photo" ? at >= 4 : index <= at;
       item.classList.toggle("done", index < at);
-      item.classList.toggle("current", index === at);
-      item.toggleAttribute("aria-current", index === at);
+      item.classList.toggle("current", item.dataset.step === screen);
+      item.toggleAttribute("aria-current", item.dataset.step === screen);
+      item.querySelector("button").disabled = !open;
     }
     const busy = !!document.querySelector("[data-turn-active='true']");
-    if (busy && this.waiting && this.waiting.until > Date.now()) {
-      const left = Math.max(1, Math.round((this.waiting.until - Date.now()) / 1000));
-      next.title = `Pausing for ${this.waiting.host}'s rate limit`;
-      next.body = `Your AI provider's plan allows only a few requests a minute, so Huddle waits ${left} s and carries on by itself. Nothing is lost.`;
+    if (screen === "plan" || screen === "deal") {
+      this.renderDeck(page, busy);
     }
-    const key = JSON.stringify([next, busy]);
-    if (key === this.lastNext) {
+    if (screen === "book") {
+      this.renderBook(page);
+    }
+    if (screen === "photo") {
+      this.renderPostcard(page);
+    }
+    document.querySelector("#agent-says").textContent = this.agentLine(busy);
+    const plan = this.actions(page, screen, busy);
+    const key = JSON.stringify([plan, busy, screen]);
+    if (key === this.lastActions) {
       return;
     }
-    this.lastNext = key;
-    document.querySelector("#next-eyebrow").textContent = `Step ${at + 1} of 5`;
-    document.querySelector("#next-title").textContent = next.title;
-    document.querySelector("#next-body").textContent = next.body || "";
-    const action = document.querySelector("#next-action");
-    action.replaceChildren();
-    card.classList.toggle("busy", busy);
-    if (next.form) {
-      action.append(this.keyForm());
-    } else if (next.prompt) {
-      const button = HuddleView.el("button", busy ? "Huddle is working…" : next.button, "big", { type: "button", id: "next-button" });
-      button.disabled = busy;
-      button.addEventListener("click", () => HuddleView.send(next.prompt));
-      action.append(button);
+    this.lastActions = key;
+    document.querySelector("#next-eyebrow").textContent = `Step ${HuddleView.STEPS.indexOf(screen) + 1} of 6`;
+    document.querySelector("#next-title").textContent = plan.title;
+    const holder = document.querySelector("#next-action");
+    holder.replaceChildren();
+    for (const action of plan.buttons) {
+      const button = HuddleView.el("button", busy && action.prompt ? "WORKING…" : action.label, `btn ${action.primary ? "btn-lime" : "btn-ghost"} btn-lg`, { type: "button" });
+      if (action.primary) {
+        button.id = "next-button";
+      }
+      button.disabled = !!action.disabled || (busy && !!action.prompt);
+      button.addEventListener("click", () => {
+        if (action.prompt) {
+          this.planning = true;
+          HuddleView.send(action.prompt);
+          this.renderFlow(page);
+        } else {
+          this.viewing = action.go === this.reached(page) ? null : action.go;
+          this.renderFlow(page);
+          document.querySelector("#app").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+      holder.append(button);
     }
   }
 
   /**
-   * The form that connects a visitor's own key through the runtime's settings, which
-   * keep it in this browser and send it only to the provider.
+   * The negotiation deck: the round's headline, each seller's answer, and what comes next.
    *
-   * :return: The form.
+   * :param page: App.page.
+   * :param busy: True while the agent works.
    */
-  keyForm() {
-    const form = HuddleView.el("form", "", "key-form");
-    const label = HuddleView.el("label", "Your API key", "", { for: "quick-key" });
-    const row = HuddleView.el("div", "", "key-row");
-    const input = HuddleView.el("input", "", "", { id: "quick-key", type: "password", autocomplete: "off", spellcheck: "false", placeholder: "gsk_…, sk-…, AIza… or another provider's key" });
-    const submit = HuddleView.el("button", "Connect", "big", { type: "submit" });
-    row.append(input, submit);
-    const links = HuddleView.el("p", "", "tiny key-links");
-    links.append(
-      document.createTextNode("Free keys: "),
-      HuddleView.el("a", "Groq ↗", "", { href: "https://console.groq.com/keys", target: "_blank", rel: "noopener" }),
-      document.createTextNode(" · "),
-      HuddleView.el("a", "Google AI Studio ↗", "", { href: "https://aistudio.google.com/apikey", target: "_blank", rel: "noopener" }),
-      document.createTextNode(". OpenAI, Anthropic, OpenRouter and Otari work too. On a free plan with a low per-minute limit, Huddle pauses between steps and carries on by itself."),
-    );
-    const note = HuddleView.el("p", "", "small field-error", { role: "alert" });
-    note.hidden = true;
-    form.append(label, row, links, note);
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      HuddleView.connect(input.value.trim(), note);
+  renderDeck(page, busy) {
+    const round = page.current();
+    const verdict = round?.verdict;
+    const ready = page.checkLock();
+    let title = "ASKING THE SELLERS…";
+    let body = "Huddle's agent is on the ferry's, the guesthouse's and the scooter rental's own websites.";
+    if (verdict?.status === "unavailable") {
+      title = `${Dates.short(round.trip.start).split(" ")[0].toUpperCase()}'S A NO-GO.`;
+      body = `${verdict.summary} ${verdict.suggestion || ""}`;
+    } else if (verdict?.status === "over_budget") {
+      title = "OVER BUDGET. TIME TO HAGGLE.";
+      body = `${verdict.summary} The rules worked out fair bids: ${verdict.bids.map((bid) => `${bid.seller} ${HuddleView.rupees(bid.bid)}`).join(", ")}.`;
+    } else if (verdict?.status === "no_deal") {
+      title = "NO FAIR DEAL ON THESE DATES.";
+      body = verdict.summary;
+    } else if (verdict?.status === "waiting") {
+      title = "WAITING ON A SELLER.";
+      body = verdict.summary;
+    } else if (ready.ok) {
+      const { saved } = HuddleView.savings(ready.round, ready.verdict.total);
+      title = `${HuddleView.rupees(ready.verdict.total)}. EVERYONE'S IN.`;
+      body = `Fits every friend's dates and budget${saved ? `, and the haggling saved ${HuddleView.rupees(saved)}` : ""}. Each friend approves their own share.`;
+    }
+    document.querySelector("#deck-eyebrow").textContent = round ? `ROUND ${page.rounds.length} · ${Dates.short(round.trip.start).toUpperCase()} → ${Dates.short(round.trip.end).toUpperCase()} · ${round.trip.people} PEOPLE` : busy ? "ROUND 1" : "READY";
+    document.querySelector("#deck-title").textContent = title;
+    document.querySelector("#deck-body").textContent = body;
+    document.querySelector("#sellers-live").replaceChildren(...this.sellerRows(round));
+    const side = document.querySelector("#deck-b");
+    side.replaceChildren();
+    if (ready.ok) {
+      side.append(HuddleView.el("p", "THE SPLIT", "deck-b-label"));
+      for (const share of ready.verdict.shares) {
+        const row = HuddleView.el("p", "", "share-row");
+        row.append(HuddleView.el("span", share.name.toUpperCase()), HuddleView.el("strong", HuddleView.rupees(share.share)), HuddleView.el("em", "✓"));
+        side.append(row);
+      }
+    } else if (page.rounds.length > 1) {
+      side.append(HuddleView.el("p", "EARLIER", "deck-b-label"));
+      for (const [index, earlier] of page.rounds.slice(0, -1).entries()) {
+        side.append(HuddleView.el("p", `R${index + 1} · ${Dates.short(earlier.trip.start).toUpperCase()} · ${(earlier.verdict?.status || "open").replace("_", " ").toUpperCase()}`, "deck-b-line"));
+      }
+    }
+  }
+
+  /**
+   * One big row per seller: its name, its answer and its price.
+   *
+   * :param round: The round, or null.
+   * :return: The rows.
+   */
+  sellerRows(round) {
+    return Arbiter.KINDS.map((kind) => {
+      const offer = round?.offers[kind];
+      const row = HuddleView.el("li", "", `seller-row ${offer ? `status-${offer.status}` : round?.requests[kind] ? "status-waiting" : ""}`);
+      const price = HuddleView.el("span", "", "seller-price");
+      if (offer && offer.status !== "X") {
+        if (round.was?.[kind]) {
+          price.append(HuddleView.el("s", HuddleView.rupees(round.was[kind])), document.createTextNode(" "));
+        }
+        price.append(document.createTextNode(HuddleView.rupees(offer.total)));
+      }
+      row.append(
+        HuddleView.el("span", `${SELLERS[kind].emoji} ${SELLERS[kind].name.toUpperCase()}`, "seller-name"),
+        HuddleView.el("span", offer ? STATUS[offer.status].words.toUpperCase() : round?.requests[kind] ? "ASKING…" : "—", "seller-status"),
+        price,
+      );
+      return row;
     });
-    return form;
+  }
+
+  /**
+   * The booking screen: the locked deal and each seller to book with.
+   *
+   * :param page: App.page.
+   */
+  renderBook(page) {
+    if (!page.deal) {
+      return;
+    }
+    document.querySelector("#book-title").textContent = `LOCKED IN. ${HuddleView.rupees(page.deal.total)}.`;
+    document.querySelector("#book-body").textContent = `Deal ${page.deal.reference}, ${Dates.short(page.deal.trip.start)} to ${Dates.short(page.deal.trip.end)}. Each seller books in its own window, where you type your own details. Nothing is charged.`;
+    const round = [...page.rounds].reverse().find((each) => each.verdict?.status === "deal_ready") || page.current();
+    document.querySelector("#book-sellers").replaceChildren(...this.sellerRows(round));
+  }
+
+  /** This browser's storage key for the group photo. */
+  static PHOTO_KEY = "huddle-photo-v1";
+
+  /**
+   * The postcard: the group photo with the trip on it.
+   *
+   * :param page: App.page.
+   */
+  renderPostcard(page) {
+    const deal = page.deal || (page.checkLock().ok ? { total: page.checkLock().verdict.total, trip: page.checkLock().round.trip } : null);
+    document.querySelector("#postcard-meta").textContent = deal
+      ? `${Dates.short(deal.trip.start).toUpperCase()} – ${Dates.short(deal.trip.end).toUpperCase()} · ${page.vault.length} FRIENDS · ${HuddleView.rupees(deal.total)}`
+      : `${page.vault.length} FRIENDS · TRIP TO BE PLANNED`;
+    let photo = "";
+    try {
+      photo = localStorage.getItem(HuddleView.PHOTO_KEY) || "";
+    } catch {
+      photo = "";
+    }
+    const frame = document.querySelector("#postcard-photo");
+    if (photo !== this.shownPhoto) {
+      this.shownPhoto = photo;
+      frame.replaceChildren(photo ? HuddleView.el("img", "", "", { src: photo, alt: "Your group photo" }) : HuddleView.el("span", "YOUR PHOTO HERE"));
+    }
+    document.querySelector("#photo-save").hidden = !photo;
+    document.querySelector("#photo-clear").hidden = !photo;
+  }
+
+  /**
+   * Keep a chosen photo on this device, made smaller so it fits in storage.
+   *
+   * :param file: The image file.
+   * :return: A promise that resolves when it is saved.
+   */
+  static async keepPhoto(file) {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const url = canvas.toDataURL("image/jpeg", 0.85);
+    try {
+      localStorage.setItem(HuddleView.PHOTO_KEY, url);
+    } catch {
+      sessionStorage.setItem(HuddleView.PHOTO_KEY, url);
+    }
+  }
+
+  /**
+   * Draw the postcard into an image and download it.
+   */
+  static async savePostcard() {
+    const photo = localStorage.getItem(HuddleView.PHOTO_KEY);
+    if (!photo) {
+      return;
+    }
+    await document.fonts?.load?.("64px Anton");
+    const image = new Image();
+    image.src = photo;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = 1600;
+    canvas.height = 1100;
+    const draw = canvas.getContext("2d");
+    draw.fillStyle = "#0a0a0a";
+    draw.fillRect(0, 0, canvas.width, canvas.height);
+    const box = { x: 40, y: 40, w: 1520, h: 820 };
+    const scale = Math.max(box.w / image.width, box.h / image.height);
+    const w = image.width * scale;
+    const h = image.height * scale;
+    draw.save();
+    draw.beginPath();
+    draw.roundRect(box.x, box.y, box.w, box.h, 36);
+    draw.clip();
+    draw.drawImage(image, box.x + (box.w - w) / 2, box.y + (box.h - h) / 2, w, h);
+    draw.restore();
+    draw.fillStyle = "#d9ff52";
+    draw.font = "110px Anton, Impact, sans-serif";
+    draw.fillText(document.querySelector("#postcard-title").textContent, 48, 1000);
+    draw.fillStyle = "#f2f2f2";
+    draw.font = "38px Anton, Impact, sans-serif";
+    draw.fillText(document.querySelector("#postcard-meta").textContent, 52, 1060);
+    draw.textAlign = "right";
+    draw.fillStyle = "#d9ff52";
+    draw.fillText("0 BUDGETS LEAKED · HUDDLE", 1552, 1060);
+    const link = document.createElement("a");
+    link.download = "huddle-postcard.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
   }
 
   /**
@@ -241,10 +469,15 @@ class HuddleView {
       return;
     }
     if (!field) {
-      say("The chat's settings haven't loaded. Reload the page and try again.");
+      say("The agent's settings haven't loaded. Reload the page and try again.");
       return;
     }
     say("");
+    try {
+      sessionStorage.setItem("huddle-go-app", "1");
+    } catch {
+      // The page then opens at the top after the reload.
+    }
     for (const details of document.querySelectorAll("#agent-app details.ns-settings")) {
       details.open = true;
     }
@@ -253,9 +486,9 @@ class HuddleView {
     setTimeout(() => {
       document.querySelector("#ns-apply")?.click();
       // A key the runtime doesn't recognise needs a provider URL and a model: those
-      // fields are now open in the chat's settings.
+      // fields are now open in the agent console's settings.
       setTimeout(() => {
-        say("Huddle needs a little more for this key: finish in the AI model settings in the chat, then press Save and start.");
+        say("This key needs a provider address and a model: finish in the AI model settings in the agent console, then press Save and start.");
         document.querySelector("#agent-app .ns-settings")?.scrollIntoView({ behavior: "smooth", block: "center" });
       }, 2500);
     }, 150);
@@ -295,38 +528,35 @@ class HuddleView {
     document.querySelector("#example-tools").hidden = own;
     document.querySelector("#own-tools").hidden = !own;
     document.querySelector("#group-note").textContent = own
-      ? `${page.own.group.tripName}. Each friend sealed their brief on their own phone. This page keeps them encrypted and opens them only for the arbiter.`
-      : "An example group of four. Open a brief to see or change it, as that friend would on their own phone. Only the arbiter reads it: not the assistant, not the sellers.";
+      ? `${page.own.group.tripName}. Budgets sealed on each phone. You only see locks.`
+      : "Four friends, four budgets nobody said out loud. Only the rules can open them.";
     const list = document.querySelector("#friends");
     list.replaceChildren();
     for (const brief of page.vault) {
       const card = HuddleView.el("li", "", "friend");
-      const avatar = HuddleView.el("span", brief.name.trim().charAt(0).toUpperCase(), "avatar", { "aria-hidden": "true" });
-      const who = HuddleView.el("span", "", "friend-who");
-      who.append(HuddleView.el("span", own && brief.mine ? `${brief.name} (you)` : brief.name, "friend-name"));
-      if (own && brief.sealedAt) {
-        who.append(HuddleView.el("span", `Sealed ${HuddleView.ago(brief.sealedAt)} ${brief.mine ? "on this device" : "on their phone"}`, "muted tiny"));
-      }
-      card.append(avatar, who, HuddleView.el("span", "🔒 Sealed", "badge good"));
+      card.append(
+        HuddleView.el("span", own && brief.mine ? `${brief.name.toUpperCase()} (YOU)` : brief.name.toUpperCase(), "friend-name"),
+        HuddleView.el("span", own && brief.sealedAt ? `🔒 Sealed ${HuddleView.ago(brief.sealedAt)} ${brief.mine ? "on this device" : "on their phone"}` : "🔒 Budget sealed", "friend-sub"),
+      );
       if (!own) {
-        const edit = HuddleView.el("button", "Open brief", "secondary small-button", { type: "button", "aria-label": `Open ${brief.name}'s private brief` });
+        const edit = HuddleView.el("button", "OPEN", "chip", { type: "button", "aria-label": `Open ${brief.name}'s private brief` });
         edit.addEventListener("click", () => this.openBrief(page, brief.id));
         card.append(edit);
       } else if (brief.mine) {
-        const edit = HuddleView.el("button", "Change mine", "secondary small-button", { type: "button" });
+        const edit = HuddleView.el("button", "EDIT", "chip", { type: "button" });
         edit.addEventListener("click", () => this.openBrief(page, "mine"));
         card.append(edit);
       } else {
-        const remove = HuddleView.el("button", "Remove", "secondary small-button", { type: "button", "aria-label": `Remove ${brief.name}'s brief` });
+        const remove = HuddleView.el("button", "REMOVE", "chip", { type: "button", "aria-label": `Remove ${brief.name}'s brief` });
         remove.addEventListener("click", () => page.removeOwnFriend(brief.id));
         card.append(remove);
       }
       list.append(card);
     }
     if (own && page.vault.length < 2) {
-      list.append(HuddleView.el("li", "Waiting for your friends' sealed briefs. Send them the invite link below.", "friend waiting"));
+      list.append(HuddleView.el("li", "WAITING FOR YOUR CREW. Send the invite below.", "friend waiting"));
     }
-    document.querySelector("#group-size").textContent = `${page.vault.length} ${page.vault.length === 1 ? "friend" : "friends"}`;
+    document.querySelector("#group-size").textContent = `${page.vault.length}`;
     if (own) {
       document.querySelector("#invite-link").textContent = page.inviteLink(new URL("./", document.baseURI).href);
     }
@@ -667,6 +897,11 @@ class HuddleView {
     document.querySelector("#ledger-messages").textContent = String(totals.messages);
     document.querySelector("#ledger-agents").textContent = String(Object.keys(totals.byAgent).length);
     document.querySelector("#ledger-leaks").textContent = String(totals.leaks);
+    const pill = document.querySelector("#leak-count");
+    if (pill) {
+      pill.textContent = String(totals.leaks);
+      pill.closest(".leak-pill").classList.toggle("bad", totals.leaks > 0);
+    }
     document.querySelector("#ledger-verdict").textContent = !totals.messages
       ? "Nothing has left this page for an AI yet. Every message will be listed here and checked against the sealed budgets."
       : totals.leaks
@@ -691,53 +926,70 @@ class HuddleView {
   }
 
   /**
-   * Draw the seller cards, with each site's conformance result when the build has one.
+   * Link each seller's own site in the fairness line, and keep the conformance results
+   * for the consent cards' trust line.
    */
   async renderSellers() {
-    const list = document.querySelector("#seller-cards");
-    let trust = {};
     try {
       const response = await fetch(new URL("../trust.json", import.meta.url));
-      trust = response.ok ? await response.json() : {};
+      this.trust = response.ok ? await response.json() : {};
     } catch {
-      trust = {};
+      this.trust = {};
     }
-    this.trust = trust;
-    const facts = {
-      ferry: ["Fixed fares: it never haggles", "Two sailings each way", "Friday's evening boat is nearly full"],
-      stay: ["Sea-view, garden and bunk rooms", "Weekend rate on Friday and Saturday", "Answers bids with its own private floor"],
-      wheels: ["Twin scooters and e-bikes", "Day rates", "Answers bids with its own private floor"],
-    };
-    list.replaceChildren();
-    for (const kind of Arbiter.KINDS) {
-      const seller = SELLERS[kind];
-      const check = trust.sites?.[kind];
-      const card = HuddleView.el("article", "", `card seller seller-${kind}`);
-      const head = HuddleView.el("div", "", "seller-head");
-      const titles = HuddleView.el("div");
-      titles.append(HuddleView.el("h3", seller.name), HuddleView.el("p", seller.what, "muted small"));
-      head.append(HuddleView.el("span", seller.emoji, "seller-emoji", { "aria-hidden": "true" }), titles);
-      const list2 = HuddleView.el("ul", "", "seller-facts");
-      for (const fact of facts[kind]) {
-        list2.append(HuddleView.el("li", fact));
+    const holder = document.querySelector("#seller-cards");
+    if (!holder) {
+      return;
+    }
+    holder.replaceChildren();
+    Arbiter.KINDS.forEach((kind, index) => {
+      if (index) {
+        holder.append(document.createTextNode(", "));
       }
-      const links = HuddleView.el("p", "", "small seller-links");
-      links.append(HuddleView.el("a", "Visit the site ↗", "", { href: seller.site, target: "_blank", rel: "noopener" }), HuddleView.el("a", "Its agent network", "", { href: `${seller.network}.network.json`, target: "_blank", rel: "noopener" }));
-      card.append(
-        head,
-        HuddleView.el("p", check ? `${check.result === "PASS" ? "✓ Passes" : "✕ Fails"} the official agentic-web check · ${check.checked}` : "Official agentic-web check: runs in CI on every deploy", check?.result === "PASS" ? "badge good" : "badge"),
-        list2,
-        links,
-      );
-      list.append(card);
-    }
+      holder.append(HuddleView.el("a", SELLERS[kind].name, "", { href: SELLERS[kind].site, target: "_blank", rel: "noopener" }));
+    });
+    holder.append(document.createTextNode("."));
   }
 }
 
 const view = new HuddleView();
 if (typeof document !== "undefined") {
-  // Keep the next-step button in step with the agent: disabled while it works.
-  setInterval(() => view.renderNext(App.page), 600);
+  // Keep the action bar in step with the agent: its words, and buttons off while it works.
+  setInterval(() => {
+    if (!document.querySelector("[data-turn-active='true']")) {
+      view.planning = false;
+    }
+    view.renderFlow(App.page);
+  }, 600);
+  for (const item of document.querySelectorAll("#stepper [data-step]")) {
+    item.querySelector("button").addEventListener("click", () => {
+      view.viewing = item.dataset.step === view.reached(App.page) ? null : item.dataset.step;
+      view.renderFlow(App.page);
+    });
+  }
+  document.querySelector("#key-form")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    HuddleView.connect(document.querySelector("#quick-key").value.trim(), document.querySelector("#key-error"));
+  });
+  document.querySelector("#photo-input")?.addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      await HuddleView.keepPhoto(file);
+      view.renderPostcard(App.page);
+    }
+  });
+  document.querySelector("#photo-save")?.addEventListener("click", () => HuddleView.savePostcard());
+  document.querySelector("#photo-clear")?.addEventListener("click", () => {
+    localStorage.removeItem(HuddleView.PHOTO_KEY);
+    view.renderPostcard(App.page);
+  });
+  try {
+    if (sessionStorage.getItem("huddle-go-app")) {
+      sessionStorage.removeItem("huddle-go-app");
+      setTimeout(() => document.querySelector("#app")?.scrollIntoView(), 300);
+    }
+  } catch {
+    // Storage is off: the page opens at the top.
+  }
   window.addEventListener("huddle:ratelimit", (event) => {
     view.waiting = { host: event.detail.host, until: Date.now() + event.detail.seconds * 1000 };
   });
@@ -769,13 +1021,6 @@ if (typeof document !== "undefined") {
       }
     });
   }
-  document.querySelector("#start-own")?.addEventListener("click", () => {
-    if (App.page.own) {
-      App.page.openOwn();
-    } else {
-      view.openBrief(App.page, "new-group");
-    }
-  });
   document.querySelector("#invite-copy")?.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(App.page.inviteLink(base()));
@@ -810,8 +1055,8 @@ if (typeof document !== "undefined") {
       return;
     }
     const done = await App.page.addSealed(location.hash);
-    history.replaceState(null, "", `${location.pathname}${location.search}#try`);
-    document.querySelector("#try")?.scrollIntoView();
+    history.replaceState(null, "", `${location.pathname}${location.search}#app`);
+    document.querySelector("#app")?.scrollIntoView();
     status.textContent = done.ok ? `${done.name}'s sealed brief arrived${done.replaced ? " and replaced their earlier one" : ""}.` : done.reason;
   };
   App.ready.then(arrive);

@@ -18,6 +18,7 @@ if (typeof window !== "undefined") {
 }
 
 AssistantMount.GREETING = "Hi! I'm Huddle. Your group's briefs are sealed on this page, and I never see them. Press “Plan our weekend”, or tell me when you'd like to go to Lantern Isle, and I'll get offers from the ferry, the guesthouse and the scooter rental on their own sites. A fixed set of rules, not me, decides what fits everyone.";
+AssistantMount.NEEDS_KEY_TEXT = "No key yet. Paste one above to start.";
 AssistantMount.DIALOGS = {
   lock_trip: {
     title: "Lock this deal for the group?",

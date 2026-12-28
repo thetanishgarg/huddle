@@ -25,6 +25,9 @@ export class AssistantMount {
    */
   static reviewDetails = () => ({});
 
+  /** What the status line says when the visitor has no key yet. Set by site.js. */
+  static NEEDS_KEY_TEXT = "The assistant needs an AI model. Open “AI model settings” below and connect one: it takes about 20 seconds.";
+
   /** Prompts the page's "try this" buttons send. Set by site.js. */
   static PROMPTS = [];
 
@@ -50,9 +53,7 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       const needsKey = AssistantMount.needsKey(booted.engine);
-      status.textContent = needsKey
-        ? "The assistant needs an AI model. Open “AI model settings” below and connect one: it takes about 20 seconds."
-        : "Assistant connected.";
+      status.textContent = needsKey ? AssistantMount.NEEDS_KEY_TEXT : "Assistant connected.";
       document.body.classList.toggle("assistant-needs-key", needsKey);
       if (!needsKey) {
         AssistantMount.greet();
