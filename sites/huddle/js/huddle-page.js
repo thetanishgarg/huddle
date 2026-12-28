@@ -8,6 +8,7 @@ import { Arbiter } from "./arbiter.js";
 import { Dates } from "./shared/dates.js";
 import { OfferCode } from "./shared/offer-code.js";
 import { rupees } from "./shared/money.js";
+import { SealedBrief } from "./sealed-brief.js";
 
 /**
  * The seller sites Huddle calls, with the partner tool the runtime gives each one.
@@ -26,6 +27,9 @@ export class HuddlePage {
   /** The tab's storage key for the vault. */
   static VAULT_KEY = "huddle-vault-v1";
 
+  /** This browser's storage key for the organizer's own group: its key and sealed briefs. */
+  static GROUP_KEY = "huddle-group-v1";
+
   /** Plain words for each offer status. */
   static STATUS_WORDS = { Q: "List price", A: "Bid accepted", C: "Counter-offer", X: "Can't supply" };
 
@@ -34,8 +38,213 @@ export class HuddlePage {
    */
   constructor() {
     this.version = 0;
+    // "example": the sample group, briefs editable on this page. "own": a real group,
+    // whose briefs arrive sealed from each friend's phone.
+    this.mode = "example";
+    this.own = null;
     this.vault = HuddlePage.loadVault() || HuddlePage.sampleGroup();
     this.resetRounds();
+  }
+
+  /**
+   * Read the organizer's own group from this browser, if they started one, and open its
+   * sealed briefs for the arbiter.
+   *
+   * :return: True when the page now shows the organizer's own group.
+   */
+  async restore() {
+    const saved = HuddlePage.readGroup();
+    if (!saved) {
+      return false;
+    }
+    this.own = saved;
+    if (saved.active) {
+      await this.openOwn();
+    }
+    return this.mode === "own";
+  }
+
+  /**
+   * The saved group, or null.
+   *
+   * :return: {group, sealed: [text], mine: text, active} or null.
+   */
+  static readGroup() {
+    try {
+      const saved = JSON.parse(globalThis.localStorage?.getItem(HuddlePage.GROUP_KEY) || "null");
+      return saved?.group?.privateJwk && Array.isArray(saved.sealed) ? saved : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Save the organizer's group in this browser: its key and the sealed briefs, never
+   * an opened brief.
+   */
+  saveGroup() {
+    try {
+      globalThis.localStorage?.setItem(HuddlePage.GROUP_KEY, JSON.stringify(this.own));
+    } catch {
+      // A browser that blocks storage keeps the group for this visit only.
+    }
+  }
+
+  /**
+   * Open every sealed brief of the organizer's group into the vault, keeping the latest
+   * brief for each name, and switch the page to that group.
+   */
+  async openOwn() {
+    const byName = new Map();
+    for (const sealed of [this.own.mine, ...this.own.sealed].filter(Boolean)) {
+      try {
+        const brief = await SealedBrief.open(this.own.group, sealed);
+        const key = brief.name.toLowerCase();
+        if (!byName.has(key) || byName.get(key).sealedAt <= brief.sealedAt) {
+          byName.set(key, { ...brief, mine: sealed === this.own.mine });
+        }
+      } catch {
+        // A damaged brief stays out of the vault.
+      }
+    }
+    this.mode = "own";
+    this.own.active = true;
+    this.saveGroup();
+    this.vault = [...byName.values()];
+    this.resetRounds();
+    this.render();
+  }
+
+  /**
+   * Start the organizer's own group: a new key, and their own brief sealed to it.
+   *
+   * :param tripName: The trip's name for the invites.
+   * :param myBrief: The organizer's own brief.
+   * :return: {ok: true} or {ok: false, reason}.
+   */
+  async startOwnGroup(tripName, myBrief) {
+    const problem = Arbiter.briefsProblem([{ ...myBrief, id: "me" }, { id: "x", name: "x", earliest: myBrief.earliest, latest: myBrief.latest, budget: 0, needs: [] }]);
+    if (problem) {
+      return { ok: false, reason: problem };
+    }
+    const group = await SealedBrief.createGroup(tripName);
+    this.own = { group: group, sealed: [], mine: await SealedBrief.seal(group, myBrief), active: true };
+    this.saveGroup();
+    await this.openOwn();
+    return { ok: true };
+  }
+
+  /**
+   * Reseal the organizer's own brief, after they change it.
+   *
+   * :param myBrief: The organizer's brief.
+   * :return: {ok: true} or {ok: false, reason}.
+   */
+  async resealMine(myBrief) {
+    const others = this.vault.filter((brief) => !brief.mine);
+    const problem = Arbiter.briefsProblem([{ ...myBrief, id: "me" }, ...(others.length ? others : [{ id: "x", name: "x", earliest: myBrief.earliest, latest: myBrief.latest, budget: 0, needs: [] }])]);
+    if (problem) {
+      return { ok: false, reason: problem };
+    }
+    this.own.mine = await SealedBrief.seal(this.own.group, myBrief);
+    this.saveGroup();
+    await this.openOwn();
+    return { ok: true };
+  }
+
+  /**
+   * Add a friend's sealed brief, from the link they sent back or pasted text.
+   *
+   * :param text: The link or the sealed text.
+   * :return: {ok: true, name} or {ok: false, reason}.
+   */
+  async addSealed(text) {
+    const sealed = SealedBrief.find(text);
+    if (!sealed) {
+      return { ok: false, reason: "That doesn't hold a sealed Huddle brief. Paste the whole link your friend sent." };
+    }
+    if (!this.own) {
+      return { ok: false, reason: "This browser hasn't started a Huddle, so it can't open that brief. Open it in the browser where you made the invite." };
+    }
+    let brief;
+    try {
+      brief = await SealedBrief.open(this.own.group, sealed);
+    } catch (error) {
+      return { ok: false, reason: error.message };
+    }
+    const problem = Arbiter.briefsProblem([{ ...brief, id: "a" }, { ...brief, id: "b" }]);
+    if (problem) {
+      return { ok: false, reason: problem };
+    }
+    if (!this.own.sealed.includes(sealed)) {
+      this.own.sealed.push(sealed);
+    }
+    const replaced = this.vault.some((each) => each.name.toLowerCase() === brief.name.toLowerCase());
+    if (!replaced && this.vault.length >= 8) {
+      return { ok: false, reason: "A huddle holds up to 8 friends." };
+    }
+    await this.openOwn();
+    return { ok: true, name: brief.name, replaced: replaced };
+  }
+
+  /**
+   * Take a friend's brief out of the organizer's group.
+   *
+   * :param id: The friend's id.
+   */
+  async removeOwnFriend(id) {
+    const keep = [];
+    for (const sealed of this.own.sealed) {
+      try {
+        const brief = await SealedBrief.open(this.own.group, sealed);
+        const target = this.vault.find((each) => each.id === id);
+        if (!target || brief.name.toLowerCase() !== target.name.toLowerCase()) {
+          keep.push(sealed);
+        }
+      } catch {
+        // A damaged brief goes too.
+      }
+    }
+    this.own.sealed = keep;
+    this.saveGroup();
+    await this.openOwn();
+  }
+
+  /**
+   * Switch to the sample group, keeping the organizer's own group saved.
+   */
+  useExample() {
+    this.mode = "example";
+    if (this.own) {
+      this.own.active = false;
+      this.saveGroup();
+    }
+    this.vault = HuddlePage.loadVault() || HuddlePage.sampleGroup();
+    this.resetRounds();
+    this.render();
+  }
+
+  /**
+   * Delete the organizer's own group from this browser.
+   */
+  forgetOwnGroup() {
+    try {
+      globalThis.localStorage?.removeItem(HuddlePage.GROUP_KEY);
+    } catch {
+      // Nothing was saved.
+    }
+    this.own = null;
+    this.useExample();
+  }
+
+  /**
+   * The invite link for the organizer's group.
+   *
+   * :param base: Huddle's address.
+   * :return: The link, or "".
+   */
+  inviteLink(base) {
+    return this.own ? SealedBrief.inviteLink(base, this.own.group) : "";
   }
 
   /**
@@ -131,6 +340,7 @@ export class HuddlePage {
         monday: `${Dates.addDays(friday, 3)} (${Dates.label(Dates.addDays(friday, 3))})`,
       },
       destination: "Lantern Isle, by ferry from Port Amber",
+      group: this.mode === "own" ? `${this.own.group.tripName}: the visitor's own group, briefs sealed on each friend's phone` : "the example group",
       friends: this.vault.map((brief) => ({ name: brief.name, briefSealed: true })),
       privateBriefs: "Sealed in this page's vault. Only the arbiter reads them. Never ask for anyone's budget, dates or must-haves.",
       sellers: Arbiter.KINDS.map((kind) => ({ kind: kind, name: SELLERS[kind].name, tool: SELLERS[kind].tool, site: SELLERS[kind].site })),
@@ -166,6 +376,9 @@ export class HuddlePage {
    * :return: The plan with each seller's tool and request, or {ok: false, reason, suggestion}.
    */
   planRound(args) {
+    if (this.vault.length < 2) {
+      return { ok: false, reason: `Only ${this.vault.length} sealed brief has arrived. A huddle needs at least 2 friends.`, suggestion: "Ask the group to open the invite link and send back their sealed brief." };
+    }
     const plan = Arbiter.planRound(this.vault, { start: args.start_date, nights: args.nights });
     if (!plan.ok) {
       return plan;
@@ -337,6 +550,9 @@ export class HuddlePage {
    * :return: {ok: true} or {ok: false, reason}.
    */
   setBriefs(briefs) {
+    if (this.mode === "own") {
+      return { ok: false, reason: "Your own group's briefs arrive sealed from each friend's phone." };
+    }
     const problem = Arbiter.briefsProblem(briefs);
     if (problem) {
       return { ok: false, reason: problem };
@@ -358,3 +574,4 @@ export class HuddlePage {
 }
 
 export const App = { page: new HuddlePage() };
+App.ready = typeof document !== "undefined" ? App.page.restore().catch(() => false) : Promise.resolve(false);

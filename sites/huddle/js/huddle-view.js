@@ -1,8 +1,17 @@
-// Draws Huddle's page: the group, the negotiation board, the deal and the sellers.
+// Draws Huddle's page: the group and its invites, the live wire between Huddle and the
+// sellers, the negotiation board, the deal receipt, the privacy ledger and the sellers.
 // It reads App.page and calls its methods; it holds no rules of its own.
 import { App, SELLERS } from "./huddle-page.js";
 import { Arbiter } from "./arbiter.js";
 import { Dates } from "./shared/dates.js";
+
+/** Plain words and a tone for each offer status. */
+const STATUS = {
+  Q: { words: "List price", tone: "" },
+  A: { words: "Bid accepted", tone: "good" },
+  C: { words: "Counter-offer", tone: "warn" },
+  X: { words: "Can't supply", tone: "bad" },
+};
 
 /**
  * The page's view.
@@ -32,6 +41,25 @@ class HuddleView {
   }
 
   /**
+   * Make an SVG element with attributes.
+   *
+   * :param tag: The tag name.
+   * :param attributes: Attributes to set.
+   * :param text: Text content, or "".
+   * :return: The element.
+   */
+  static svg(tag, attributes = {}, text = "") {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [name, value] of Object.entries(attributes)) {
+      element.setAttribute(name, value);
+    }
+    if (text) {
+      element.textContent = text;
+    }
+    return element;
+  }
+
+  /**
    * Write rupees the Indian way, such as ₹23,930.
    *
    * :param amount: Whole rupees.
@@ -42,66 +70,137 @@ class HuddleView {
   }
 
   /**
-   * Draw everything.
+   * Shorten a text to a length, with an ellipsis.
+   *
+   * :param text: The text.
+   * :param length: The longest result.
+   * :return: The text.
+   */
+  static clip(text, length) {
+    const plain = String(text || "");
+    return plain.length > length ? `${plain.slice(0, length - 1)}…` : plain;
+  }
+
+  /**
+   * Draw everything that depends on the group and the rounds.
    *
    * :param page: App.page.
    */
   render(page) {
     this.renderGroup(page);
+    this.renderWire(page);
     this.renderBoard(page);
   }
 
   /**
-   * Draw the friends' cards: names and sealed locks only.
+   * Draw the group: the two group tabs, the friends, and the invite tools of the
+   * visitor's own group.
    *
    * :param page: App.page.
    */
   renderGroup(page) {
+    const own = page.mode === "own";
+    for (const tab of document.querySelectorAll("[data-group-tab]")) {
+      const selected = tab.dataset.groupTab === page.mode;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.classList.toggle("on", selected);
+    }
+    document.querySelector("#example-tools").hidden = own;
+    document.querySelector("#own-tools").hidden = !own;
+    document.querySelector("#group-note").textContent = own
+      ? `${page.own.group.tripName}. Each friend sealed their brief on their own phone. This page keeps them encrypted and opens them only for the arbiter.`
+      : "An example group of four. Open a brief to see or change it, as that friend would on their own phone. Only the arbiter reads it: not the assistant, not the sellers.";
     const list = document.querySelector("#friends");
     list.replaceChildren();
     for (const brief of page.vault) {
       const card = HuddleView.el("li", "", "friend");
       const avatar = HuddleView.el("span", brief.name.trim().charAt(0).toUpperCase(), "avatar", { "aria-hidden": "true" });
-      const name = HuddleView.el("span", brief.name, "friend-name");
-      const sealed = HuddleView.el("span", "🔒 Brief sealed", "badge good");
-      const edit = HuddleView.el("button", "Open my brief", "secondary small-button", { type: "button", "aria-label": `Open ${brief.name}'s private brief` });
-      edit.addEventListener("click", () => this.openBrief(page, brief.id));
-      card.append(avatar, name, sealed, edit);
+      const who = HuddleView.el("span", "", "friend-who");
+      who.append(HuddleView.el("span", own && brief.mine ? `${brief.name} (you)` : brief.name, "friend-name"));
+      if (own && brief.sealedAt) {
+        who.append(HuddleView.el("span", `Sealed ${HuddleView.ago(brief.sealedAt)} ${brief.mine ? "on this device" : "on their phone"}`, "muted tiny"));
+      }
+      card.append(avatar, who, HuddleView.el("span", "🔒 Sealed", "badge good"));
+      if (!own) {
+        const edit = HuddleView.el("button", "Open brief", "secondary small-button", { type: "button", "aria-label": `Open ${brief.name}'s private brief` });
+        edit.addEventListener("click", () => this.openBrief(page, brief.id));
+        card.append(edit);
+      } else if (brief.mine) {
+        const edit = HuddleView.el("button", "Change mine", "secondary small-button", { type: "button" });
+        edit.addEventListener("click", () => this.openBrief(page, "mine"));
+        card.append(edit);
+      } else {
+        const remove = HuddleView.el("button", "Remove", "secondary small-button", { type: "button", "aria-label": `Remove ${brief.name}'s brief` });
+        remove.addEventListener("click", () => page.removeOwnFriend(brief.id));
+        card.append(remove);
+      }
       list.append(card);
     }
-    document.querySelector("#group-size").textContent = `${page.vault.length} friends`;
+    if (own && page.vault.length < 2) {
+      list.append(HuddleView.el("li", "Waiting for your friends' sealed briefs. Send them the invite link below.", "friend waiting"));
+    }
+    document.querySelector("#group-size").textContent = `${page.vault.length} ${page.vault.length === 1 ? "friend" : "friends"}`;
+    if (own) {
+      document.querySelector("#invite-link").textContent = page.inviteLink(new URL("./", document.baseURI).href);
+    }
   }
 
   /**
-   * Open one friend's private brief in a dialog, to read or change it. Saving it clears
-   * the board, since the deal must be settled again.
+   * Say how long ago a time was, in plain words.
+   *
+   * :param iso: The time.
+   * :return: The words, such as "2 h ago".
+   */
+  static ago(iso) {
+    const minutes = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+    if (!Number.isFinite(minutes) || minutes < 1) {
+      return "just now";
+    }
+    if (minutes < 60) {
+      return `${minutes} min ago`;
+    }
+    const hours = Math.round(minutes / 60);
+    return hours < 48 ? `${hours} h ago` : `${Math.round(hours / 24)} days ago`;
+  }
+
+  /**
+   * Open a brief in a dialog. In the example group any brief can be read and changed; in
+   * the visitor's own group only their own, which is sealed again when saved.
    *
    * :param page: App.page.
-   * :param id: The friend's id, or null to add a friend.
+   * :param id: A friend's id, "mine" for the organizer's own brief, "new-group" to start
+   *   a group, or null to add a friend to the example group.
    */
   openBrief(page, id) {
     const friday = Dates.comingFriday();
-    const brief = page.vault.find((each) => each.id === id) || { id: `friend-${Date.now()}`, name: "", earliest: friday, latest: Dates.addDays(friday, 3), budget: 6000, needs: [] };
+    const starting = id === "new-group";
+    const mineEdit = id === "mine";
+    const existing = mineEdit ? page.vault.find((each) => each.mine) : page.vault.find((each) => each.id === id);
+    const brief = existing || { id: `friend-${Date.now()}`, name: "", earliest: friday, latest: Dates.addDays(friday, 3), budget: 6000, needs: [] };
     const dialog = HuddleView.el("dialog", "", "brief-dialog", { "aria-labelledby": "brief-title" });
     const form = HuddleView.el("form", "", "", { method: "dialog" });
+    const title = starting ? "Start your own Huddle" : mineEdit ? "Your private brief" : existing ? `${brief.name}'s private brief` : "Add a friend";
     form.append(
-      HuddleView.el("h2", id ? `${brief.name}'s private brief` : "Add a friend", "", { id: "brief-title" }),
-      HuddleView.el("p", "Only the arbiter reads this. The assistant and the sellers never see it. In a real huddle each friend fills this in on their own phone.", "muted small"),
+      HuddleView.el("h2", title, "", { id: "brief-title" }),
+      HuddleView.el("p", starting
+        ? "Name the trip and fill in your own brief. It's sealed to your group's new key on this device. Then send your friends the invite link: each one seals their brief on their own phone."
+        : "Only the arbiter reads this. The assistant and the sellers never see it.", "muted small"),
     );
     const field = (label, input) => {
       const wrap = HuddleView.el("div", "", "field");
-      const id = `brief-${input.name}`;
-      input.id = id;
-      wrap.append(HuddleView.el("label", label, "", { for: id }), input);
+      input.id = `brief-${input.name}`;
+      wrap.append(HuddleView.el("label", label, "", { for: input.id }), input);
       return wrap;
     };
+    const trip = HuddleView.el("input", "", "", { name: "trip", maxlength: "60" });
+    trip.value = "Lantern Isle weekend";
     const name = HuddleView.el("input", "", "", { name: "name", maxlength: "30", required: "" });
     name.value = brief.name;
     const earliest = HuddleView.el("input", "", "", { name: "earliest", type: "date" });
     earliest.value = brief.earliest;
     const latest = HuddleView.el("input", "", "", { name: "latest", type: "date" });
     latest.value = brief.latest;
-    const budget = HuddleView.el("input", "", "", { name: "budget", type: "number", min: "0", step: "100" });
+    const budget = HuddleView.el("input", "", "", { name: "budget", type: "number", min: "0", step: "100", inputmode: "numeric" });
     budget.value = String(brief.budget);
     const needs = HuddleView.el("fieldset");
     needs.append(HuddleView.el("legend", "Must-haves"));
@@ -114,21 +213,24 @@ class HuddleView {
     }
     const error = HuddleView.el("p", "", "field-error", { role: "alert" });
     error.hidden = true;
-    const save = HuddleView.el("button", "Seal this brief", "", { type: "submit", value: "save" });
+    const save = HuddleView.el("button", starting ? "Seal my brief and make the invite" : "Seal this brief", "", { type: "submit", value: "save" });
     const cancel = HuddleView.el("button", "Close", "secondary", { type: "button" });
     cancel.addEventListener("click", () => dialog.close());
     const remove = HuddleView.el("button", "Remove from the group", "secondary", { type: "button" });
-    remove.hidden = !id || page.vault.length <= 2;
+    remove.hidden = page.mode === "own" || !existing || page.vault.length <= 2;
     remove.addEventListener("click", () => {
       page.setBriefs(page.vault.filter((each) => each.id !== brief.id));
       dialog.close();
     });
     const grid = HuddleView.el("div", "", "form-grid");
-    grid.append(field("Name", name), field("Budget for the whole trip (₹)", budget), field("Free from", earliest), field("Back by", latest));
+    if (starting) {
+      grid.append(field("Trip name", trip));
+    }
+    grid.append(field(starting || mineEdit ? "Your name" : "Name", name), field("Budget for the whole trip (₹)", budget), field("Free from", earliest), field("Back by", latest));
     const actions = HuddleView.el("div", "", "actions");
     actions.append(save, cancel, remove);
     form.append(grid, needs, error, actions);
-    form.addEventListener("submit", (event) => {
+    form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const updated = {
         id: brief.id,
@@ -138,8 +240,16 @@ class HuddleView {
         budget: Number.parseInt(budget.value, 10),
         needs: [...form.querySelectorAll('input[name="needs"]:checked')].map((box) => box.value),
       };
-      const briefs = id ? page.vault.map((each) => (each.id === id ? updated : each)) : [...page.vault, updated];
-      const done = page.setBriefs(briefs);
+      save.disabled = true;
+      let done;
+      if (starting) {
+        done = await page.startOwnGroup(trip.value.trim(), updated);
+      } else if (mineEdit) {
+        done = await page.resealMine(updated);
+      } else {
+        done = page.setBriefs(existing ? page.vault.map((each) => (each.id === brief.id ? updated : each)) : [...page.vault, updated]);
+      }
+      save.disabled = false;
       error.hidden = done.ok;
       error.textContent = done.ok ? "" : done.reason;
       if (done.ok) {
@@ -153,6 +263,54 @@ class HuddleView {
   }
 
   /**
+   * Draw the live wire: Huddle on the left, the three sellers on the right, and on each
+   * line what Huddle asked and what the seller answered in the latest round.
+   *
+   * :param page: App.page.
+   */
+  renderWire(page) {
+    const holder = document.querySelector("#wire");
+    if (!holder) {
+      return;
+    }
+    const round = page.current();
+    const svg = HuddleView.svg("svg", { viewBox: "0 0 640 300", role: "img", "aria-labelledby": "wire-title" });
+    svg.append(HuddleView.svg("title", { id: "wire-title" }, round ? `Round ${page.rounds.length}: what Huddle asked each seller and what each answered` : "Huddle and the three seller sites, before any round"));
+    const sellerY = { ferry: 50, stay: 150, wheels: 250 };
+    const hub = HuddleView.svg("g", { class: "wire-hub" });
+    hub.append(
+      HuddleView.svg("rect", { x: 10, y: 100, width: 150, height: 100, rx: 18 }),
+      HuddleView.svg("text", { x: 85, y: 138, "text-anchor": "middle", class: "wire-hub-title" }, "Huddle"),
+      HuddleView.svg("text", { x: 85, y: 158, "text-anchor": "middle", class: "wire-hub-sub" }, `${page.vault.length} sealed briefs`),
+      HuddleView.svg("text", { x: 85, y: 176, "text-anchor": "middle", class: "wire-hub-sub" }, "arbiter: rules, not AI"),
+    );
+    svg.append(hub);
+    for (const kind of Arbiter.KINDS) {
+      const y = sellerY[kind];
+      const offer = round?.offers[kind];
+      const asked = round?.requests[kind];
+      const state = !round || !asked ? "idle" : !offer ? "waiting" : { Q: "quote", A: "accepted", C: "counter", X: "refused" }[offer.status];
+      svg.append(HuddleView.svg("path", { d: `M160 150 C 260 150, 300 ${y}, 430 ${y}`, class: `wire-line wire-${state}` }));
+      if (asked) {
+        svg.append(HuddleView.svg("text", { x: 300, y: y === 150 ? 140 : y < 150 ? y - 8 : y + 18, "text-anchor": "middle", class: "wire-ask" }, `→ ${HuddleView.clip(asked, 46)}`));
+      }
+      const node = HuddleView.svg("g", { class: `wire-node wire-${state}` });
+      node.append(
+        HuddleView.svg("rect", { x: 430, y: y - 34, width: 204, height: 68, rx: 14 }),
+        HuddleView.svg("text", { x: 444, y: y - 10, class: "wire-node-title" }, `${SELLERS[kind].emoji} ${SELLERS[kind].name}`),
+        HuddleView.svg("text", { x: 444, y: y + 10, class: "wire-node-sub" }, offer ? `${STATUS[offer.status].words}${offer.status === "X" ? "" : ` · ${HuddleView.rupees(offer.total)}`}` : asked ? "Working on its own site…" : "Own site, own rules"),
+        HuddleView.svg("text", { x: 444, y: y + 26, class: "wire-node-code" }, offer ? HuddleView.clip(offer.code, 34) : new URL(SELLERS[kind].site, document.baseURI).host),
+      );
+      svg.append(node);
+    }
+    holder.replaceChildren(svg);
+    const caption = document.querySelector("#wire-caption");
+    if (caption) {
+      caption.textContent = round?.verdict ? round.verdict.summary : round ? "Waiting for the sellers' offer codes." : "No round yet. Ask Huddle to plan, and each request and offer code shows here as it happens.";
+    }
+  }
+
+  /**
    * Draw the negotiation board: one card per round, then the deal.
    *
    * :param page: App.page.
@@ -161,7 +319,7 @@ class HuddleView {
     const board = document.querySelector("#board");
     board.replaceChildren();
     if (!page.rounds.length) {
-      board.append(HuddleView.el("p", "No offers yet. Ask Huddle to plan a weekend, and each round of offers appears here as the sellers answer.", "empty"));
+      board.append(HuddleView.el("p", "No offers yet. Each round of offers appears here as the sellers answer.", "empty"));
     }
     page.rounds.forEach((round, index) => board.append(this.roundCard(round, index + 1)));
     const deal = this.dealCard(page);
@@ -197,14 +355,15 @@ class HuddleView {
       const row = HuddleView.el("li", "", "offer");
       row.append(HuddleView.el("span", SELLERS[kind].emoji, "offer-emoji", { "aria-hidden": "true" }), HuddleView.el("span", SELLERS[kind].name, "offer-seller"));
       if (!offer) {
-        row.append(HuddleView.el("span", "Waiting for an offer", "badge"));
+        row.append(HuddleView.el("span", "Waiting", "badge pulse"), HuddleView.el("span", "", "offer-total"));
       } else {
-        const tone = { Q: "", A: "good", C: "warn", X: "bad" }[offer.status];
-        row.append(
-          HuddleView.el("span", { Q: "List price", A: "Bid accepted", C: "Counter-offer", X: "Can't supply" }[offer.status], `badge ${tone}`),
-          HuddleView.el("span", offer.status === "X" ? "—" : `${HuddleView.rupees(offer.total)}${round.was?.[kind] ? ` (was ${HuddleView.rupees(round.was[kind])})` : ""}`, "offer-total"),
-          HuddleView.el("code", offer.code, "offer-code", { title: "HUD1 offer code: every term and the total" }),
-        );
+        const total = HuddleView.el("span", "", "offer-total");
+        if (round.was?.[kind] && offer.status !== "X") {
+          total.append(HuddleView.el("s", HuddleView.rupees(round.was[kind]), "was"), document.createTextNode(` ${HuddleView.rupees(offer.total)}`));
+        } else {
+          total.textContent = offer.status === "X" ? "—" : HuddleView.rupees(offer.total);
+        }
+        row.append(HuddleView.el("span", STATUS[offer.status].words, `badge ${STATUS[offer.status].tone}`), total, HuddleView.el("code", offer.code, "offer-code", { title: "HUD1 offer code: every term and the total, with a check" }));
       }
       rows.append(row);
     }
@@ -231,7 +390,19 @@ class HuddleView {
   }
 
   /**
-   * Draw the deal: ready to lock, or locked with its bookings.
+   * The deal's list total and what the negotiation saved, from the round's offers.
+   *
+   * :param round: The deal's round.
+   * :param total: The deal's total.
+   * :return: {list, saved}.
+   */
+  static savings(round, total) {
+    const list = Arbiter.KINDS.filter((kind) => round.offers[kind]).reduce((sum, kind) => sum + (round.was?.[kind] || round.offers[kind].total), 0);
+    return { list: list, saved: Math.max(0, list - total) };
+  }
+
+  /**
+   * Draw the deal receipt: ready to lock, or locked with its bookings.
    *
    * :param page: App.page.
    * :return: The card, or null when there is no deal yet.
@@ -241,34 +412,51 @@ class HuddleView {
     if (!page.deal && !ready.ok) {
       return null;
     }
-    const card = HuddleView.el("article", "", "deal");
-    if (page.deal) {
-      card.classList.add("locked");
-      card.append(
-        HuddleView.el("p", "Deal locked", "eyebrow"),
-        HuddleView.el("h3", `${page.deal.reference} · ${HuddleView.rupees(page.deal.total)} · ${Dates.short(page.deal.trip.start)} → ${Dates.short(page.deal.trip.end)}`),
-      );
-    } else {
-      card.append(
-        HuddleView.el("p", "Deal ready", "eyebrow"),
-        HuddleView.el("h3", `${HuddleView.rupees(ready.verdict.total)} for ${page.vault.length} friends, and it fits everyone`),
-      );
+    const round = page.deal ? [...page.rounds].reverse().find((each) => each.verdict?.status === "deal_ready") || page.current() : ready.round;
+    const total = page.deal ? page.deal.total : ready.verdict.total;
+    const trip = page.deal ? page.deal.trip : ready.round.trip;
+    const { list, saved } = HuddleView.savings(round, total);
+    const card = HuddleView.el("article", "", page.deal ? "deal locked" : "deal");
+    const top = HuddleView.el("div", "", "deal-top");
+    const left = HuddleView.el("div");
+    left.append(
+      HuddleView.el("p", page.deal ? `Deal locked · ${page.deal.reference}` : "Deal ready · fits everyone", "eyebrow"),
+      HuddleView.el("h3", `${Dates.short(trip.start)} → ${Dates.short(trip.end)} · ${trip.nights} nights on Lantern Isle`),
+    );
+    const figure = HuddleView.el("div", "", "deal-figure");
+    figure.append(HuddleView.el("span", HuddleView.rupees(total), "deal-total"));
+    if (saved) {
+      figure.append(HuddleView.el("span", `saved ${HuddleView.rupees(saved)} on ${HuddleView.rupees(list)}`, "deal-saved"));
     }
-    const shares = HuddleView.el("ul", "", "shares");
+    top.append(left, figure);
+    card.append(top);
+    const lines = HuddleView.el("ul", "", "receipt");
+    for (const kind of Arbiter.KINDS) {
+      const offer = round.offers[kind];
+      if (!offer) {
+        continue;
+      }
+      const line = HuddleView.el("li");
+      line.append(HuddleView.el("span", `${SELLERS[kind].emoji} ${SELLERS[kind].name}`), HuddleView.el("span", STATUS[offer.status].words, `badge ${STATUS[offer.status].tone}`), HuddleView.el("strong", HuddleView.rupees(offer.total)));
+      lines.append(line);
+    }
+    card.append(lines);
+    const shares = HuddleView.el("ul", "", "shares", { "aria-label": "Each friend's share" });
     for (const share of (page.deal || ready.verdict).shares) {
-      shares.append(HuddleView.el("li", `${share.name} pays ${HuddleView.rupees(share.share)}`));
+      const item = HuddleView.el("li");
+      item.append(HuddleView.el("span", share.name.charAt(0).toUpperCase(), "avatar small", { "aria-hidden": "true" }), HuddleView.el("span", share.name), HuddleView.el("strong", HuddleView.rupees(share.share)), HuddleView.el("span", "✓ within budget", "fit-tag"));
+      shares.append(item);
     }
     card.append(shares);
     if (page.deal) {
-      const list = HuddleView.el("ol", "", "bookings");
+      const bookings = HuddleView.el("ol", "", "bookings");
       for (const code of page.deal.codes) {
         const kind = Arbiter.KINDS.find((each) => code.includes(`-${Arbiter.SELLER_OF_KIND[each]}-`));
         const item = HuddleView.el("li");
-        const link = HuddleView.el("a", `Book on ${SELLERS[kind].name}'s site`, "", { href: `${SELLERS[kind].site}?offer=${encodeURIComponent(code)}#offer`, target: "_blank", rel: "noopener" });
-        item.append(link, document.createTextNode(" or ask Huddle to book it for you."));
-        list.append(item);
+        item.append(HuddleView.el("a", `Book on ${SELLERS[kind].name}'s site`, "", { href: `${SELLERS[kind].site}?offer=${encodeURIComponent(code)}#offer`, target: "_blank", rel: "noopener" }), document.createTextNode(" or ask Huddle to book it for you."));
+        bookings.append(item);
       }
-      card.append(HuddleView.el("p", "Each seller books on its own site, in its own window, where you type your details. Huddle only passes on the offer code.", "small"), list);
+      card.append(HuddleView.el("p", "Each seller books on its own site, in its own window, where you type your details. Huddle only passes on the offer code.", "small"), bookings);
     } else {
       const lock = HuddleView.el("button", "Lock the deal", "", { type: "button", id: "lock-deal" });
       lock.addEventListener("click", () => document.dispatchEvent(new CustomEvent("huddle:lock")));
@@ -278,10 +466,48 @@ class HuddleView {
   }
 
   /**
+   * Draw the privacy ledger's totals and its latest entries.
+   *
+   * :param ledger: The PrivacyLedger.
+   */
+  renderLedger(ledger) {
+    const panel = document.querySelector("#ledger");
+    if (!panel) {
+      return;
+    }
+    const totals = ledger.totals();
+    panel.classList.toggle("leaked", totals.leaks > 0);
+    document.querySelector("#ledger-messages").textContent = String(totals.messages);
+    document.querySelector("#ledger-agents").textContent = String(Object.keys(totals.byAgent).length);
+    document.querySelector("#ledger-leaks").textContent = String(totals.leaks);
+    document.querySelector("#ledger-verdict").textContent = !totals.messages
+      ? "Nothing has left this page for an AI yet. Every message will be listed here and checked against the sealed budgets."
+      : totals.leaks
+        ? `${totals.leaks} message${totals.leaks === 1 ? "" : "s"} held a number equal to a sealed budget. The log below shows which.`
+        : `None of the ${totals.messages} messages sent to an AI held a sealed budget, in any way of writing it.`;
+    const log = document.querySelector("#ledger-log");
+    log.replaceChildren();
+    for (const entry of [...ledger.entries].reverse().slice(0, 40)) {
+      const item = HuddleView.el("li", "", entry.leaks ? "leak" : "");
+      const head = HuddleView.el("div", "", "ledger-head");
+      head.append(
+        HuddleView.el("strong", entry.agent),
+        HuddleView.el("span", entry.leaks ? "✕ held a budget" : "✓ no budget", entry.leaks ? "badge bad" : "badge good"),
+      );
+      item.append(
+        head,
+        HuddleView.el("span", `${new Date(entry.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · to ${entry.host} · ${entry.chars.toLocaleString("en-IN")} characters`, "tiny muted"),
+        HuddleView.el("q", HuddleView.clip(entry.asked, 140), "ledger-ask"),
+      );
+      log.append(item);
+    }
+  }
+
+  /**
    * Draw the seller cards, with each site's conformance result when the build has one.
    */
   async renderSellers() {
-    const list = document.querySelector("#sellers");
+    const list = document.querySelector("#seller-cards");
     let trust = {};
     try {
       const response = await fetch(new URL("../trust.json", import.meta.url));
@@ -290,19 +516,32 @@ class HuddleView {
       trust = {};
     }
     this.trust = trust;
+    const facts = {
+      ferry: ["Fixed fares: it never haggles", "Two sailings each way", "Friday's evening boat is nearly full"],
+      stay: ["Sea-view, garden and bunk rooms", "Weekend rate on Friday and Saturday", "Answers bids with its own private floor"],
+      wheels: ["Twin scooters and e-bikes", "Day rates", "Answers bids with its own private floor"],
+    };
+    list.replaceChildren();
     for (const kind of Arbiter.KINDS) {
       const seller = SELLERS[kind];
-      const card = HuddleView.el("article", "", "card seller");
       const check = trust.sites?.[kind];
+      const card = HuddleView.el("article", "", `card seller seller-${kind}`);
+      const head = HuddleView.el("div", "", "seller-head");
+      const titles = HuddleView.el("div");
+      titles.append(HuddleView.el("h3", seller.name), HuddleView.el("p", seller.what, "muted small"));
+      head.append(HuddleView.el("span", seller.emoji, "seller-emoji", { "aria-hidden": "true" }), titles);
+      const list2 = HuddleView.el("ul", "", "seller-facts");
+      for (const fact of facts[kind]) {
+        list2.append(HuddleView.el("li", fact));
+      }
+      const links = HuddleView.el("p", "", "small seller-links");
+      links.append(HuddleView.el("a", "Visit the site ↗", "", { href: seller.site, target: "_blank", rel: "noopener" }), HuddleView.el("a", "Its agent network", "", { href: `${seller.network}.network.json`, target: "_blank", rel: "noopener" }));
       card.append(
-        HuddleView.el("div", seller.emoji, "seller-emoji", { "aria-hidden": "true" }),
-        HuddleView.el("h3", seller.name),
-        HuddleView.el("p", seller.what, "muted"),
-        HuddleView.el("p", check ? `${check.result === "PASS" ? "✓ Passes" : "✕ Fails"} the agentic-web conformance check (${check.checked})` : "Conformance check: not run for this build", check?.result === "PASS" ? "badge good" : "badge"),
+        head,
+        HuddleView.el("p", check ? `${check.result === "PASS" ? "✓ Passes" : "✕ Fails"} the official agentic-web check · ${check.checked}` : "Official agentic-web check: runs in CI on every deploy", check?.result === "PASS" ? "badge good" : "badge"),
+        list2,
+        links,
       );
-      const links = HuddleView.el("p", "", "small");
-      links.append(HuddleView.el("a", "Visit the site", "", { href: seller.site, target: "_blank", rel: "noopener" }), document.createTextNode(" · "), HuddleView.el("a", "Network file", "", { href: `${seller.network}.network.json`, target: "_blank", rel: "noopener" }));
-      card.append(links, HuddleView.el("code", seller.network, "code-line"));
       list.append(card);
     }
   }
@@ -313,6 +552,9 @@ if (typeof document !== "undefined") {
   App.page.view = view;
   view.render(App.page);
   view.renderSellers();
+  App.ready.then(() => view.render(App.page));
+  const status = document.querySelector("#invite-status");
+  const base = () => new URL("./", document.baseURI).href;
   document.querySelector("#add-friend")?.addEventListener("click", () => view.openBrief(App.page, null));
   document.querySelector("#reset-group")?.addEventListener("click", () => {
     App.page.setBriefs(App.page.constructor.sampleGroup());
@@ -321,5 +563,63 @@ if (typeof document !== "undefined") {
     App.page.resetRounds();
     App.page.render();
   });
+  for (const tab of document.querySelectorAll("[data-group-tab]")) {
+    tab.addEventListener("click", async () => {
+      if (tab.dataset.groupTab === "example") {
+        App.page.useExample();
+      } else if (App.page.own) {
+        await App.page.openOwn();
+      } else {
+        view.openBrief(App.page, "new-group");
+      }
+    });
+  }
+  document.querySelector("#start-own")?.addEventListener("click", () => {
+    if (App.page.own) {
+      App.page.openOwn();
+    } else {
+      view.openBrief(App.page, "new-group");
+    }
+  });
+  document.querySelector("#invite-copy")?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(App.page.inviteLink(base()));
+      status.textContent = "Invite link copied. Paste it in your group chat.";
+    } catch {
+      status.textContent = "Select the link and copy it.";
+    }
+  });
+  const share = document.querySelector("#invite-share");
+  if (share) {
+    share.hidden = !navigator.share;
+    share.addEventListener("click", () => navigator.share({ title: "Join our Huddle", text: `Seal your brief for ${App.page.own?.group.tripName || "our trip"}. Only the arbiter can open it.`, url: App.page.inviteLink(base()) }).catch(() => {}));
+  }
+  document.querySelector("#paste-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const input = document.querySelector("#paste-sealed");
+    const done = await App.page.addSealed(input.value);
+    status.textContent = done.ok ? `${done.name}'s brief is in${done.replaced ? ", replacing their earlier one" : ""}. It stays sealed.` : done.reason;
+    if (done.ok) {
+      input.value = "";
+    }
+  });
+  document.querySelector("#forget-group")?.addEventListener("click", () => {
+    if (confirm("Delete your group and its sealed briefs from this browser?")) {
+      App.page.forgetOwnGroup();
+    }
+  });
+  // A friend's sealed brief arrives as a link to this page: add it, then take it out of
+  // the address bar.
+  const arrive = async () => {
+    if (!location.hash.startsWith("#sealed=")) {
+      return;
+    }
+    const done = await App.page.addSealed(location.hash);
+    history.replaceState(null, "", `${location.pathname}${location.search}#try`);
+    document.querySelector("#try")?.scrollIntoView();
+    status.textContent = done.ok ? `${done.name}'s sealed brief arrived${done.replaced ? " and replaced their earlier one" : ""}.` : done.reason;
+  };
+  App.ready.then(arrive);
+  window.addEventListener("hashchange", () => App.ready.then(arrive));
 }
-export { view };
+export { view, HuddleView };

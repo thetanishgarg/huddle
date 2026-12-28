@@ -33,6 +33,12 @@ approves their own share, and each seller books on its own site.
 3. Press *Lock the deal* (every friend ticks their share), then *Book everything* and
    confirm each seller's booking in its own window.
 
+**What makes it real.** Start your own Huddle and share one invite link in your group
+chat: each friend fills in their brief on their own phone, where it is encrypted to the
+group's key before it leaves. A live privacy ledger lists every message the page sends
+to an AI and checks each one for the sealed budgets as you watch: 0 held one. A live wire
+shows the exact request each seller got and the offer code it sent back.
+
 **How it works** (diagram in the README): the planner agent only carries text between
 tools. Huddle's `website_plan_round` writes the exact request for each seller; each
 seller's own agent quotes or answers a bid by its own rules and replies with a HUD1 offer
@@ -78,13 +84,17 @@ the recording starts clean.
 2. **0:10 to 1:15.** Live on https://thetanishgarg.github.io/huddle/:
    - Open one friend's sealed brief for a second, close it: "Only the arbiter reads this,
      not the AI and not the sellers."
-   - Press *Plan our weekend*. The board shows the ferry can't seat four on Friday, and
-     the arbiter suggests Saturday.
+   - Press *Plan our weekend*. The live wire lights up with each seller's request and
+     offer code; the ferry can't seat four on Friday, and the arbiter suggests Saturday.
    - Press *Try the suggested dates*. One friend is over budget, so Huddle works out bids.
    - Press *Send the bids*. Driftwood accepts, Sea Sprite counters, the counter still fits:
      deal ready at ₹23,930.
    - Press *Lock the deal*. Tick each friend's share. Press *Book everything* and confirm
      one seller's window.
+   - Point at the privacy ledger: "Every message that went to the AI, checked live: zero
+     held a budget."
+   - Optional, 10 seconds: *Start your own Huddle*, open the invite on your phone, seal a
+     brief, and watch it arrive as a lock.
 3. **1:15 to 1:45.** How it's built: `huddle.network.json` with the three seller network
    URLs and `allowed_peers`, the `sly_data: false` rule, `js/arbiter.js`, one offer code,
    and the conformance check passing on all four sites in GitHub Actions.

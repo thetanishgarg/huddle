@@ -17,7 +17,7 @@ on the [agentic web MVP spec](https://github.com/cognizant-ai-labs/agentic-web).
 | Live demo | Huddle: https://thetanishgarg.github.io/huddle/ |
 | Seller sites | `/ferry/`, `/driftwood/`, `/seasprite/` under the same address |
 | Conformance | All four sites **PASS** the challenge's `check_site.mjs` (files and page), in CI |
-| Tests | 41 Node tests with the real runtime, plus a browser test of the whole flow |
+| Tests | 46 Node tests with the real runtime, plus a browser test of the whole flow, the invites and the privacy ledger |
 | License | Apache 2.0 |
 
 ## Try it in 3 steps
@@ -45,6 +45,24 @@ What happens, every time:
 4. **Everyone approves.** The lock dialog lists each friend's share with a tick box each.
 5. **Each seller books in its own window.** You type your name and email there, not in the
    chat. The chat gets back only booking references.
+
+## What's new in Huddle
+
+- **Real groups, really sealed.** *Start your own Huddle* makes a key pair for the group
+  in your browser. Each friend opens the invite on their own phone, fills in their brief,
+  and it is encrypted there (ECDH P-256, HKDF-SHA-256, AES-256-GCM, all Web Crypto) before
+  they send back a sealed link. Invites and sealed briefs travel in the URL fragment, which
+  browsers never send to a server. The organizer's page opens each brief only for the
+  arbiter and shows names and locks, never a budget (`js/sealed-brief.js`, `brief.html`).
+- **A privacy ledger you can watch.** Every message the page sends to an AI model, from
+  Huddle's planner or a seller's desk, is listed with its destination and what the agent
+  was asked, and checked against every sealed budget written any way (6000, 6,000,
+  6.000). The ledger shows the count as you go: 0 held a budget (`js/privacy-ledger.js`).
+- **A live wire.** One picture shows what crosses between the sites in the current round:
+  the exact request Huddle sent each seller and the offer code that came back, colored by
+  answer (quote, bid accepted, counter-offer, can't supply).
+- **A deal receipt.** The deal shows each seller's line, what negotiation saved against
+  the list price, and each friend's share with a ✓ for "within budget" and no amount.
 
 ## How it works
 
@@ -111,7 +129,10 @@ flowchart LR
 ### Design
 
 - One page that explains itself in ten seconds: the headline, a diagram, three steps, then
-  the group, the negotiation board and the chat side by side.
+  the app: the group, the live wire and the negotiation board on the left; the chat and the
+  privacy ledger on the right.
+- Two groups, one tap apart: the example group for a quick try, and *Your own group* with
+  invite links that work on any phone.
 - The board shows each round as it happens: each seller's status (list price, bid accepted,
   counter-offer, can't supply), its offer code, the verdict, and who fits, with ✓ and ✕
   and no amounts.
@@ -125,6 +146,8 @@ flowchart LR
 
 Every group trip, team offsite, shared gift or flat-share move has the same problem: people
 won't say their budget in the group chat, so plans stall or someone quietly overpays.
+Huddle works for a real group today: share one link in the group chat, and each friend
+seals their brief from their own phone in under a minute.
 Huddle shows the pattern the agentic web makes possible: personal limits stay private,
 businesses keep their own prices and rules on their own sites, and a transparent rule
 settles the deal. The seller kit (`sites/_shared/`) makes any small business's site
@@ -137,14 +160,17 @@ settles the deal. The seller kit (`sites/_shared/`) makes any small business's s
   negotiates dates as well as money.
 - **Deterministic arbiter**: as the Cognizant AI Lab's negotiation post recommends, a
   model never decides binding terms.
-- **Protected transaction information**: budgets and floors stay with their owners.
+- **Protected transaction information**: budgets and floors stay with their owners, and
+  in a real group each budget is encrypted on its owner's phone.
+- **Verifiable privacy**: the privacy ledger checks every message to an AI for the sealed
+  budgets while you watch, so "the AI never saw it" is something a judge can check.
 
 ## Run it locally
 
 Needs Node.js 22 or newer. No npm packages.
 
 ```shell
-npm test                        # builds dist/local and runs the 41 Node tests
+npm test                        # builds dist/local and runs the 46 Node tests
 node scripts/serve-local.mjs    # Huddle on :8080, ferry :8081, Driftwood :8082, Sea Sprite :8083
 ```
 

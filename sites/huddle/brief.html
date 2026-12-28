@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seal your brief · Huddle</title>
+  <meta name="description" content="Fill in your dates, budget and must-haves for a group trip. Your brief is encrypted on this device, and only the group's arbiter can open it.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/brief-page.js"></script>
+</head>
+<body class="brief-page">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="favicon.svg" alt="" width="30" height="30"> Huddle</a>
+    </div>
+  </header>
+  <main id="main" class="brief-main">
+    <section class="panel" id="brief-invite" aria-labelledby="brief-heading">
+      <p class="eyebrow-dark" id="brief-trip">You're invited</p>
+      <h1 id="brief-heading">Seal your brief</h1>
+      <p>Say when you're free, what you can spend in total and what you need. <strong>It's encrypted on this phone before it leaves.</strong> Only the group's arbiter, a fixed set of rules, can open it: not the organizer's screen, not the AI, not the sellers. The group only ever sees whether the plan fits you.</p>
+      <form id="brief-form" novalidate>
+        <div class="form-grid">
+          <div class="field"><label for="b-name">Your name</label><input id="b-name" name="name" maxlength="30" autocomplete="given-name" required></div>
+          <div class="field"><label for="b-budget">Your budget for the whole trip (₹)</label><input id="b-budget" name="budget" type="number" inputmode="numeric" min="0" step="100" required></div>
+          <div class="field"><label for="b-earliest">Free from</label><input id="b-earliest" name="earliest" type="date" required></div>
+          <div class="field"><label for="b-latest">Back by</label><input id="b-latest" name="latest" type="date" required></div>
+        </div>
+        <fieldset id="b-needs"><legend>Must-haves</legend></fieldset>
+        <p class="field-error" id="b-error" role="alert" hidden></p>
+        <button type="submit" id="b-seal">🔒 Seal my brief</button>
+      </form>
+    </section>
+    <section class="panel" id="brief-sealed" hidden aria-labelledby="sealed-heading">
+      <p class="eyebrow-dark">Sealed on this device</p>
+      <h1 id="sealed-heading">Now send it back</h1>
+      <p>Send this link to the organizer in your group chat. It holds your brief, encrypted: anyone who sees the link sees only scrambled text.</p>
+      <p class="code-line" id="sealed-link"></p>
+      <div class="actions">
+        <button type="button" id="sealed-share">Send to the organizer</button>
+        <button type="button" class="secondary" id="sealed-copy">Copy the link</button>
+        <button type="button" class="secondary" id="sealed-edit">Change my brief</button>
+      </div>
+      <p class="small muted" id="sealed-status" role="status"></p>
+    </section>
+    <section class="panel" id="brief-missing" hidden>
+      <h1>This invite link is incomplete</h1>
+      <p>Ask the organizer to send the invite again, and open the whole link. <a href="./">See how Huddle works</a>.</p>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap"><p>Huddle is an entry in the Open Agentic Web Challenge. Your brief never goes to a server: this page encrypts it in your browser.</p></div>
+  </footer>
+</body>
+</html>

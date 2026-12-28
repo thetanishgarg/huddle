@@ -3,8 +3,18 @@
 import { AssistantMount } from "./js/shared/assistant-mount.js";
 import { App, SELLERS } from "./js/huddle-page.js";
 import { view } from "./js/huddle-view.js";
+import { PrivacyLedger } from "./js/privacy-ledger.js";
 
-AssistantMount.GREETING = "Hi! I'm Huddle. Your four friends have sealed their private briefs on this page. Tell me when you'd like to go to Lantern Isle, or press “Plan our weekend”, and I'll get offers from the ferry, the guesthouse and the scooter rental. A fixed set of rules, not me, decides what fits everyone.";
+// The privacy ledger watches every message this page sends to an AI model and checks it
+// against the sealed budgets. It installs before the runtime starts, so it sees them all.
+const ledger = new PrivacyLedger(() => App.page.vault.map((brief) => brief.budget));
+if (typeof window !== "undefined") {
+  ledger.install(window);
+  ledger.listeners.add(() => view.renderLedger(ledger));
+  view.renderLedger(ledger);
+}
+
+AssistantMount.GREETING = "Hi! I'm Huddle. Your group's briefs are sealed on this page, and I never see them. Press “Plan our weekend”, or tell me when you'd like to go to Lantern Isle, and I'll get offers from the ferry, the guesthouse and the scooter rental on their own sites. A fixed set of rules, not me, decides what fits everyone.";
 AssistantMount.DIALOGS = {
   lock_trip: {
     title: "Lock this deal for the group?",

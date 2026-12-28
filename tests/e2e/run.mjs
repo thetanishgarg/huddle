@@ -223,6 +223,42 @@ try {
     await seller.close();
   }
 
+  // The privacy ledger listed every model request and found no budget in any.
+  assert.equal((await page.locator("#ledger-leaks").innerText()).trim(), "0", "the privacy ledger found a budget");
+  assert.ok(Number(await page.locator("#ledger-messages").innerText()) >= 10, "the privacy ledger listed the model requests");
+  await page.locator("#ledger details").evaluate((details) => {
+    details.open = true;
+  });
+  await page.locator("#ledger").screenshot({ path: path.join(SHOTS, "07-privacy-ledger.png") });
+  await page.locator("#wire").screenshot({ path: path.join(SHOTS, "08-live-wire.png") });
+
+  // A real group: the organizer starts one, a friend seals a brief on their own page
+  // from the invite, and the sealed link brings it into the organizer's group.
+  await page.click("[data-group-tab='own']");
+  await page.waitForSelector("dialog.brief-dialog[open]");
+  await page.fill("#brief-name", "Tanvi");
+  await page.fill("#brief-budget", "8800");
+  await page.click("dialog.brief-dialog button[type='submit']");
+  await page.waitForSelector("#own-tools:not([hidden])");
+  const invite = (await page.locator("#invite-link").innerText()).trim();
+  assert.match(invite, /brief\.html#join=/);
+  const friend = await context.newPage();
+  await friend.goto(invite);
+  await friend.fill("#b-name", "Priya");
+  await friend.fill("#b-budget", "7100");
+  await friend.click("#b-seal");
+  await friend.waitForSelector("#brief-sealed:not([hidden])");
+  const sealedLink = (await friend.locator("#sealed-link").innerText()).trim();
+  assert.ok(!sealedLink.includes("7100") && !sealedLink.includes("Priya"), "the sealed link shows the budget or the name");
+  await friend.screenshot({ path: path.join(SHOTS, "09-friend-sealed.png"), fullPage: true });
+  await friend.close();
+  await page.goto(sealedLink);
+  await page.waitForFunction(() => document.querySelectorAll("#friends .friend:not(.waiting)").length === 2, null, { timeout: 15000 });
+  const group = await page.locator("#friends").innerText();
+  assert.match(group, /Priya/);
+  assert.ok(!(await page.locator("main").innerText()).includes("7,100") && !(await page.locator("main").innerText()).includes("7100"), "the page shows a sealed budget");
+  await page.locator("#try .panel").first().screenshot({ path: path.join(SHOTS, "10-own-group.png") });
+
   // No model request ever held a budget.
   for (const raw of model.requests) {
     for (const budget of [...BUDGETS, "7,500", "6,000", "6,800", "9,000"]) {

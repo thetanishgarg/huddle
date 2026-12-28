@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Huddle · Your friends' agents agree one trip, and nobody reveals their budget</title>
+  <title>Huddle · Your group agrees one trip, and nobody reveals their budget</title>
   <meta name="description" content="Huddle is an open agentic website. Each friend seals a private brief; Huddle asks three independent seller sites for offers, and a deterministic arbiter, not an AI, settles a deal that fits everyone.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="agent-manifest" href="agent-manifest.json">
@@ -17,7 +17,7 @@
     <div class="wrap">
       <a class="brand" href="./"><img src="favicon.svg" alt="" width="30" height="30"> Huddle</a>
       <nav class="site-nav" aria-label="Main">
-        <a href="#try">Try it</a>
+        <a href="#try">Plan a trip</a>
         <a href="#sellers">The sellers</a>
         <a href="#fair">How it stays fair</a>
         <a href="#callable">For other sites</a>
@@ -28,13 +28,18 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <p class="eyebrow">An open agentic website · Lantern Isle weekend</p>
+          <p class="eyebrow">An open agentic website · group trips without the awkward money talk</p>
           <h1>Four friends. Three websites. One booking. <span>Nobody revealed their budget.</span></h1>
-          <p class="lede">Each friend seals a private brief: dates, budget, must-haves. Huddle's agent asks three independent seller sites for offers, and a fixed set of rules, not an AI, checks every offer against every brief and settles a deal that fits everyone.</p>
+          <p class="lede">Each friend seals a private brief on their own phone: dates, budget, must-haves. Huddle's agent negotiates with three independent seller sites, and a fixed set of rules, not an AI, settles the one deal that fits everyone.</p>
           <div class="hero-actions">
-            <a class="button" href="#try">Try the demo</a>
-            <a class="button secondary" href="#fair">How it stays fair</a>
+            <a class="button" href="#try">Plan with the example group</a>
+            <button type="button" class="button secondary" id="start-own">Start your own Huddle</button>
           </div>
+          <ul class="hero-proof" aria-label="What makes Huddle different">
+            <li><strong>4</strong> independent agentic sites</li>
+            <li><strong>0</strong> budgets sent to any AI, checked live</li>
+            <li><strong>1</strong> deal every friend approves</li>
+          </ul>
         </div>
         <svg class="hero-diagram" viewBox="0 0 520 360" role="img" aria-labelledby="diagram-title diagram-desc">
           <title id="diagram-title">How Huddle works</title>
@@ -42,7 +47,7 @@
           <defs>
             <linearGradient id="g-arb" x1="0" x2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#a855f7"/></linearGradient>
           </defs>
-          <g stroke="#a5b4fc" stroke-width="2" stroke-dasharray="5 6" fill="none" opacity=".8">
+          <g class="hero-flow" stroke="#a5b4fc" stroke-width="2" stroke-dasharray="5 6" fill="none" opacity=".8">
             <path d="M84 60 C150 60 170 180 220 180"/><path d="M84 140 C150 140 170 180 220 180"/><path d="M84 220 C150 220 170 180 220 180"/><path d="M84 300 C150 300 170 180 220 180"/>
             <path d="M300 180 C350 180 360 70 410 70"/><path d="M300 180 H410"/><path d="M300 180 C350 180 360 290 410 290"/>
           </g>
@@ -67,58 +72,106 @@
     <section class="quickstart" aria-label="Try it in three steps">
       <div class="wrap">
         <ol class="steps">
-          <li><strong>Connect a model.</strong> Open “AI model settings” in the chat and press <em>Connect with OpenRouter</em>, or paste an Otari or OpenAI-compatible key. About 20 seconds. The key stays in your browser.</li>
-          <li><strong>Press “Plan our weekend”.</strong> Huddle asks the ferry, the guesthouse and the scooter rental, each on its own site, after you allow each one.</li>
-          <li><strong>Watch the board.</strong> The arbiter finds dates that work, bids when a friend is over budget, and asks each friend to approve their share before anything is locked.</li>
+          <li><strong>Connect your model.</strong> In the chat, open “AI model settings”, paste a key from Groq, OpenAI, Google AI Studio, Anthropic, OpenRouter or Otari, and press Save and start. It stays in your browser.</li>
+          <li><strong>Press the prompts in order.</strong> Plan our weekend, then each next step. Huddle asks the ferry, the guesthouse and the scooter rental on their own sites.</li>
+          <li><strong>Watch three things.</strong> The live wire shows every request and offer code, the board shows the arbiter's verdicts, and the privacy ledger proves no budget reached the AI.</li>
         </ol>
       </div>
     </section>
 
-    <section class="block" id="try" aria-label="The demo">
+    <section class="block" id="try" aria-label="Plan a trip">
       <div class="wrap app-grid">
-        <div>
+        <div class="app-main">
           <div class="panel">
             <div class="panel-head">
               <h2>Your huddle</h2>
               <span class="badge" id="group-size"></span>
             </div>
-            <p class="muted small">Each brief is sealed in this page. Only the arbiter reads it: not the assistant, not the sellers. Open a brief to see or change it, as that friend would on their own phone.</p>
+            <div class="tabs" role="tablist" aria-label="Which group">
+              <button type="button" role="tab" class="tab" data-group-tab="example" aria-selected="true">Example group</button>
+              <button type="button" role="tab" class="tab" data-group-tab="own" aria-selected="false">Your own group</button>
+            </div>
+            <p class="muted small" id="group-note"></p>
             <ul class="friends" id="friends"></ul>
-            <div class="group-actions">
+            <div class="group-actions" id="example-tools">
               <button type="button" class="secondary small-button" id="add-friend">Add a friend</button>
-              <button type="button" class="secondary small-button" id="reset-group">Reset to the sample group</button>
+              <button type="button" class="secondary small-button" id="reset-group">Reset the example group</button>
+            </div>
+            <div class="invite" id="own-tools" hidden>
+              <p class="invite-title"><strong>Invite your friends.</strong> Each one opens this link on their phone, fills in their brief and sends back a sealed link. Their budget is encrypted before it leaves their phone.</p>
+              <p class="code-line" id="invite-link"></p>
+              <div class="group-actions">
+                <button type="button" class="small-button" id="invite-share">Share the invite</button>
+                <button type="button" class="secondary small-button" id="invite-copy">Copy the invite link</button>
+              </div>
+              <form class="paste" id="paste-form">
+                <label for="paste-sealed">A friend sent their sealed link? Open it in this browser, or paste it here:</label>
+                <div class="paste-row"><input id="paste-sealed" placeholder="…/huddle/#sealed=HB1.…" autocomplete="off"><button type="submit" class="small-button">Add brief</button></div>
+              </form>
+              <p class="small muted" id="invite-status" role="status"></p>
+              <p class="tiny"><button type="button" class="linklike" id="forget-group">Delete this group from this browser</button></p>
             </div>
           </div>
-          <div class="panel" style="margin-top:18px">
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Live wire</h2>
+              <span class="badge">what crosses between sites</span>
+            </div>
+            <div class="wire" id="wire" aria-live="polite"></div>
+            <p class="small wire-caption" id="wire-caption"></p>
+          </div>
+
+          <div class="panel">
             <div class="panel-head">
               <h2>Negotiation board</h2>
               <span class="badge" id="round-count"></span>
             </div>
             <div class="board" id="board" aria-live="polite"></div>
-            <p style="margin-top:12px"><button type="button" class="secondary small-button" id="reset-board">Clear the board</button></p>
+            <p class="board-foot"><button type="button" class="secondary small-button" id="reset-board">Clear the board</button></p>
           </div>
         </div>
 
-        <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
-          <h2 id="assistant-heading">Ask Huddle</h2>
-          <div class="prompt-chips" aria-label="Try one of these">
-            <button type="button" data-prompt="Plan our Lantern Isle weekend, this Friday to Sunday.">Plan our weekend</button>
-            <button type="button" data-prompt="Yes, try the dates the arbiter suggested.">Try the suggested dates</button>
-            <button type="button" data-prompt="Go ahead and send the bids.">Send the bids</button>
-            <button type="button" data-prompt="Lock the deal.">Lock the deal</button>
-            <button type="button" data-prompt="Book everything for us.">Book everything</button>
-          </div>
-          <p class="assistant-note muted small">Your messages, and what Huddle's tools return, go to the AI provider you choose in the settings below. Budgets never do. You allow each seller before Huddle contacts it, and every friend approves the deal before it is locked.</p>
-          <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
-          <div id="agent-app">
-            <div data-ns-slot="header"></div>
-            <div class="assistant-panels">
-              <div data-ns-slot="chat"></div>
-              <div data-ns-slot="agents"></div>
+        <aside class="app-side">
+          <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
+            <h2 id="assistant-heading">Ask Huddle</h2>
+            <div class="prompt-chips" aria-label="Next steps to send">
+              <button type="button" data-prompt="Plan our Lantern Isle weekend, this Friday to Sunday.">1 · Plan our weekend</button>
+              <button type="button" data-prompt="Yes, try the dates the arbiter suggested.">2 · Try the suggested dates</button>
+              <button type="button" data-prompt="Go ahead and send the bids.">3 · Send the bids</button>
+              <button type="button" data-prompt="Lock the deal.">4 · Lock the deal</button>
+              <button type="button" data-prompt="Book everything for us.">5 · Book everything</button>
             </div>
-            <div data-ns-slot="settings"></div>
-          </div>
-        </section>
+            <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+            <div id="agent-app">
+              <div data-ns-slot="header"></div>
+              <div class="assistant-panels">
+                <div data-ns-slot="chat"></div>
+                <div data-ns-slot="agents"></div>
+              </div>
+              <div data-ns-slot="settings"></div>
+            </div>
+            <p class="assistant-note muted tiny">Your messages and what Huddle's tools return go to the AI provider you pick. Budgets never do: see the privacy ledger. You approve every booking and every share.</p>
+          </section>
+
+          <section class="panel ledger" id="ledger" aria-labelledby="ledger-heading">
+            <div class="panel-head">
+              <h2 id="ledger-heading">Privacy ledger</h2>
+              <span class="badge good">live</span>
+            </div>
+            <p class="small muted">Every message this page sends to an AI model is listed here and checked against the sealed budgets, written any way: 5000, 5,000 or 5.000.</p>
+            <dl class="ledger-stats">
+              <div><dt>Messages to an AI</dt><dd id="ledger-messages">0</dd></div>
+              <div><dt>Agents that sent them</dt><dd id="ledger-agents">0</dd></div>
+              <div class="ledger-leak-stat"><dt>Held a budget</dt><dd id="ledger-leaks">0</dd></div>
+            </dl>
+            <p class="ledger-verdict" id="ledger-verdict" role="status"></p>
+            <details class="ledger-details">
+              <summary>Show every message</summary>
+              <ol class="ledger-log" id="ledger-log"></ol>
+            </details>
+          </section>
+        </aside>
       </div>
     </section>
 
@@ -128,7 +181,7 @@
           <h2 id="sellers-heading">Three independent seller sites</h2>
           <p class="muted">Each runs its own agent network, its own prices and its own rules. Huddle calls them as peers.</p>
         </div>
-        <div class="cards" id="sellers"></div>
+        <div class="cards seller-cards" id="seller-cards"></div>
       </div>
     </section>
 
@@ -138,7 +191,8 @@
         <ul class="rules-list">
           <li><strong>No AI touches the money.</strong> The arbiter is plain JavaScript (<a href="js/arbiter.js">js/arbiter.js</a>). It decides dates, bids and shares. The model only carries offer codes between sites and explains the result.</li>
           <li><strong>Offer codes, not chat.</strong> Every seller answers with a HUD1 code that carries its terms and total, with a check digit. The arbiter reads the price from the code, so a model can pass an offer on but can't change it.</li>
-          <li><strong>Sealed briefs.</strong> Budgets, dates and must-haves stay in this page's vault. The assistant only ever learns whether each friend fits. Huddle's network never forwards private context (sly_data) to a seller.</li>
+          <li><strong>Sealed briefs, for real.</strong> In your own group, each friend's brief is encrypted on their phone to the group's key (ECDH P-256 and AES-GCM in the browser). The invite and the sealed link carry it in the part of the address that never reaches a server. The page opens briefs only for the arbiter: the assistant only learns whether each friend fits.</li>
+          <li><strong>Proof, not promises.</strong> The privacy ledger lists every message the page sends to an AI and checks each one for the sealed budgets, as you watch. Huddle's network also never forwards private context (sly_data) to a seller.</li>
           <li><strong>Sellers keep their floor.</strong> Each seller answers bids with its own fixed rules and a lowest price it never reveals. A counter-offer is a real counter-offer.</li>
           <li><strong>You allow every contact.</strong> Before Huddle's agent calls a seller, you see a card with the seller and the exact request.</li>
           <li><strong>Everyone approves.</strong> Locking the deal needs a tick from every friend. Booking happens on each seller's own site, where you type your details. They never pass through any AI.</li>
