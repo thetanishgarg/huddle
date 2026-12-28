@@ -48,6 +48,14 @@ What happens, every time:
 
 ## What's new in Huddle
 
+- **A landing page that shows instead of tells.** A 3D Lantern Isle diorama (three.js,
+  bundled with the site from `scene/island.js`) with the ferry sailing, a scooter on the
+  island road and lanterns rising, floating cards for each feature, and four chapters
+  animated on scroll: Seal, Negotiate, Decide, Prove. A guided five-step card then walks a
+  first-time visitor through a real run, starting with their own AI key.
+- **Rate limits handled.** When a provider answers HTTP 429, the page waits as long as it
+  asks and sends the request again, and tells the visitor (`js/shared/rate-limit.js`).
+
 - **Real groups, really sealed.** *Start your own Huddle* makes a key pair for the group
   in your browser. Each friend opens the invite on their own phone, fills in their brief,
   and it is encrypted there (ECDH P-256, HKDF-SHA-256, AES-256-GCM, all Web Crypto) before

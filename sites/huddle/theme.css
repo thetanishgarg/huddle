@@ -99,6 +99,7 @@ body.huddle-home { background: radial-gradient(1200px 700px at 70% -10%, #f9efe2
 .chapter.alt { background: var(--paper-alt); }
 .chapter.dark { background: var(--night); color: #f4ece2; }
 .chapter-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 56px; align-items: center; }
+.chapter-grid.flip { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); }
 .chapter-grid.flip .chapter-copy { order: 2; }
 .chapter-num { font: 800 .9rem ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--brand); margin: 0 0 8px; }
 .chapter.dark .chapter-num { color: var(--lantern); }
@@ -143,7 +144,7 @@ body.huddle-home { background: radial-gradient(1200px 700px at 70% -10%, #f9efe2
 .hub-node circle { fill: var(--brand-strong); filter: drop-shadow(0 12px 18px rgb(156 63 30 / .45)); }
 .hub-t { font: 900 18px system-ui, sans-serif; fill: #fff; }
 .hub-s { font: 700 12px system-ui, sans-serif; fill: #f6d9c6; }
-.seller-chip { position: absolute; left: 70%; translate: 0 -50%; display: grid; grid-template-columns: auto; gap: 2px; padding: 12px 16px; border-radius: 18px; background: var(--card); box-shadow: var(--soft); min-width: 190px; opacity: 0; transform: translateX(30px) scale(.96); transition: opacity .6s, transform .7s cubic-bezier(.2, .8, .2, 1); }
+.seller-chip { position: absolute; left: 68%; translate: 0 -50%; display: grid; grid-template-columns: auto; gap: 0; padding: 9px 14px; border-radius: 18px; background: var(--card); box-shadow: var(--soft); min-width: 170px; opacity: 0; transform: translateX(30px) scale(.96); transition: opacity .6s, transform .7s cubic-bezier(.2, .8, .2, 1); }
 .seller-chip span { font-weight: 800; }
 .seller-chip s { color: var(--muted); font-size: .85rem; }
 .seller-chip b { font-size: .95rem; }
@@ -396,7 +397,7 @@ body.brief-page .site-footer { border: 0; }
   .trust-grid { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 980px) {
-  .stage-grid, .chapter-grid { grid-template-columns: 1fr; }
+  .stage-grid, .chapter-grid, .chapter-grid.flip { grid-template-columns: 1fr; }
   .chapter-grid.flip .chapter-copy { order: 0; }
   .diorama { height: 520px; }
 }
