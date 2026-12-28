@@ -164,8 +164,15 @@ try {
   for (const budget of ["7,500", "6,000", "6,800", "9,000", ...BUDGETS]) {
     assert.ok(!pageText.includes(budget), `the page shows a budget: ${budget}`);
   }
-  await shot("01-start");
+  await page.waitForSelector("#island.ready", { timeout: 20000 }).catch(() => console.log("The 3D island did not start in this browser."));
+  await page.waitForTimeout(2500);
   await page.screenshot({ path: path.join(SHOTS, "00-first-screen.png") });
+  for (const chapter of ["seal", "negotiate", "decide", "prove"]) {
+    await page.locator(`#${chapter}`).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(3200);
+    await page.locator(`#${chapter}`).screenshot({ path: path.join(SHOTS, `00-chapter-${chapter}.png`) });
+  }
+  await shot("01-start");
   await page.waitForFunction(() => document.querySelector("#next-title")?.textContent === "Connect an AI model", null, { timeout: 30000 });
 
   // Point the assistant at the scripted model, as a visitor would set their provider.

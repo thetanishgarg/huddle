@@ -3,6 +3,7 @@
 // templates/site.js (Apache-2.0, cognizant-ai-labs/agentic-web), made configurable so
 // every Huddle site shares it. Each site's site.js configures and starts it.
 // Copied into each site's js/shared/ folder by scripts/build.mjs.
+import { RateLimit } from "./rate-limit.js";
 
 /**
  * Boots the runtime in the page's assistant section and owns its dialogs.
@@ -36,6 +37,8 @@ export class AssistantMount {
   static async start(siteBase) {
     const status = document.querySelector("#assistant-status");
     try {
+      // A provider's "too many requests" waits and retries instead of ending the turn.
+      RateLimit.install(window);
       const { boot } = await import(new URL("runtime/index.js", siteBase).href);
       const booted = await boot("#agent-app", {
         originUrl: siteBase,

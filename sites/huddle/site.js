@@ -4,11 +4,14 @@ import { AssistantMount } from "./js/shared/assistant-mount.js";
 import { App, SELLERS } from "./js/huddle-page.js";
 import { view } from "./js/huddle-view.js";
 import { PrivacyLedger } from "./js/privacy-ledger.js";
+import { RateLimit } from "./js/shared/rate-limit.js";
 
 // The privacy ledger watches every message this page sends to an AI model and checks it
 // against the sealed budgets. It installs before the runtime starts, so it sees them all.
 const ledger = new PrivacyLedger(() => App.page.vault.map((brief) => brief.budget));
 if (typeof window !== "undefined") {
+  // Retries first, so the ledger outside it records each message once.
+  RateLimit.install(window);
   ledger.install(window);
   ledger.listeners.add(() => view.renderLedger(ledger));
   view.renderLedger(ledger);

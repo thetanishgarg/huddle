@@ -166,6 +166,11 @@ class HuddleView {
       item.toggleAttribute("aria-current", index === at);
     }
     const busy = !!document.querySelector("[data-turn-active='true']");
+    if (busy && this.waiting && this.waiting.until > Date.now()) {
+      const left = Math.max(1, Math.round((this.waiting.until - Date.now()) / 1000));
+      next.title = `Pausing for ${this.waiting.host}'s rate limit`;
+      next.body = `Your AI provider's plan allows only a few requests a minute, so Huddle waits ${left} s and carries on by itself. Nothing is lost.`;
+    }
     const key = JSON.stringify([next, busy]);
     if (key === this.lastNext) {
       return;
@@ -206,7 +211,7 @@ class HuddleView {
       HuddleView.el("a", "Groq ↗", "", { href: "https://console.groq.com/keys", target: "_blank", rel: "noopener" }),
       document.createTextNode(" · "),
       HuddleView.el("a", "Google AI Studio ↗", "", { href: "https://aistudio.google.com/apikey", target: "_blank", rel: "noopener" }),
-      document.createTextNode(". OpenAI, Anthropic, OpenRouter and Otari keys work too. More options are in the chat's AI model settings."),
+      document.createTextNode(". OpenAI, Anthropic, OpenRouter and Otari work too. On a free plan with a low per-minute limit, Huddle pauses between steps and carries on by itself."),
     );
     const note = HuddleView.el("p", "", "small field-error", { role: "alert" });
     note.hidden = true;
@@ -733,6 +738,12 @@ const view = new HuddleView();
 if (typeof document !== "undefined") {
   // Keep the next-step button in step with the agent: disabled while it works.
   setInterval(() => view.renderNext(App.page), 600);
+  window.addEventListener("huddle:ratelimit", (event) => {
+    view.waiting = { host: event.detail.host, until: Date.now() + event.detail.seconds * 1000 };
+  });
+  window.addEventListener("huddle:ratelimit-done", () => {
+    view.waiting = null;
+  });
   App.page.view = view;
   view.render(App.page);
   view.renderSellers();
