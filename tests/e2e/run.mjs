@@ -165,6 +165,8 @@ try {
     assert.ok(!pageText.includes(budget), `the page shows a budget: ${budget}`);
   }
   await shot("01-start");
+  await page.screenshot({ path: path.join(SHOTS, "00-first-screen.png") });
+  await page.waitForFunction(() => document.querySelector("#next-title")?.textContent === "Connect an AI model", null, { timeout: 30000 });
 
   // Point the assistant at the scripted model, as a visitor would set their provider.
   await page.locator("details.ns-settings").evaluate((details) => {
@@ -181,6 +183,8 @@ try {
   await page.waitForTimeout(1000);
   assert.equal(sellerContacts.length, 0, "no seller site is contacted before the visitor allows it");
 
+  await page.waitForFunction(() => document.querySelector("#next-title")?.textContent === "Plan the weekend", null, { timeout: 15000 });
+  await page.locator("#try").screenshot({ path: path.join(SHOTS, "01c-ready-to-plan.png") });
   const first = await say("Plan our Lantern Isle weekend, this Friday to Sunday.");
   assert.match(first, /Lantern Ferry/);
   assert.match(first, /Sat/);
@@ -203,6 +207,7 @@ try {
   assert.match(board, /Bid accepted/);
   assert.match(board, /Counter-offer/);
   await shot("04-deal-ready");
+  await page.waitForFunction(() => document.querySelector("#next-title")?.textContent === "Everyone approves the deal", null, { timeout: 15000 });
 
   const fourth = await say("Lock the deal.");
   assert.match(fourth, /HUD-[0-9A-Z]{4}/);

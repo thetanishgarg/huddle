@@ -90,6 +90,188 @@ class HuddleView {
     this.renderGroup(page);
     this.renderWire(page);
     this.renderBoard(page);
+    this.renderNext(page);
+  }
+
+  /**
+   * Record the agent's state, from site.js once the runtime has started.
+   *
+   * :param state: {ready, needsKey, failed}.
+   */
+  setAssistant(state) {
+    this.assistant = { ...this.assistant, ...state };
+    this.renderNext(App.page);
+  }
+
+  /**
+   * The one next step the visitor can take, worked out from the agent and the board.
+   *
+   * :param page: App.page.
+   * :return: {step, eyebrow, title, body, prompt, button, form}.
+   */
+  nextStep(page) {
+    const assistant = this.assistant || {};
+    const round = page.current();
+    const verdict = round?.verdict;
+    if (assistant.failed) {
+      return { step: "connect", title: "The agent couldn't load", body: "Reload the page to try again. The group and the board still work without it." };
+    }
+    if (!assistant.ready) {
+      return { step: "connect", title: "Starting Huddle's agent…", body: "This takes a second." };
+    }
+    if (assistant.needsKey) {
+      return { step: "connect", title: "Connect an AI model", body: "Paste an API key from any provider below. Groq and Google AI Studio give free keys in about a minute. The key stays in this browser and goes only to that provider.", form: true };
+    }
+    if (page.deal) {
+      return { step: "book", title: "Book with each seller", body: `Deal ${page.deal.reference} is locked. Each seller opens its own window, where you type your name and email. Nothing is charged.`, prompt: "Book everything for us.", button: "Book everything" };
+    }
+    if (page.checkLock().ok) {
+      return { step: "lock", title: "Everyone approves the deal", body: `${HuddleView.rupees(verdict.total)} fits all ${page.vault.length} friends. Each friend ticks their own share before anything is locked.`, prompt: "Lock the deal.", button: "Lock the deal" };
+    }
+    if (page.mode === "own" && page.vault.length < 2) {
+      return { step: "plan", title: "Waiting for your friends' briefs", body: "Send the invite link in your group chat. Each sealed brief shows up in the group as a lock." };
+    }
+    if (verdict?.status === "over_budget") {
+      return { step: "negotiate", title: "Send the bids", body: `These offers are over one friend's budget. The rules worked out fair bids: ${verdict.bids.map((bid) => `${bid.seller} ${HuddleView.rupees(bid.bid)}`).join(", ")}. Each seller answers by its own rules.`, prompt: "Go ahead and send the bids.", button: "Send the bids" };
+    }
+    if (verdict?.status === "waiting" || (round && !verdict)) {
+      return { step: "negotiate", title: "Waiting for the sellers", body: "Some sellers haven't answered yet.", prompt: "Ask the sellers that haven't answered again, then settle.", button: "Ask them again" };
+    }
+    if (verdict && verdict.suggestedStarts?.length) {
+      return { step: "plan", title: "Try the dates the rules suggested", body: verdict.suggestion || "", prompt: "Yes, try the dates the arbiter suggested.", button: "Try those dates" };
+    }
+    if (verdict) {
+      return { step: "plan", title: "Change the plan", body: verdict.suggestion || verdict.summary, prompt: "What could we change so it works for everyone?", button: "Ask what to change" };
+    }
+    return { step: "plan", title: "Plan the weekend", body: "Huddle's agent asks the ferry, the guesthouse and the scooter rental for this Friday to Sunday, each on its own website. Watch the live wire.", prompt: "Plan our Lantern Isle weekend, this Friday to Sunday.", button: "Plan our weekend" };
+  }
+
+  /**
+   * Draw the step guide and the next-step card.
+   *
+   * :param page: App.page.
+   */
+  renderNext(page) {
+    const card = document.querySelector("#next-card");
+    if (!card) {
+      return;
+    }
+    const next = this.nextStep(page);
+    const order = ["connect", "plan", "negotiate", "lock", "book"];
+    const at = order.indexOf(next.step);
+    for (const item of document.querySelectorAll("#stepper [data-step]")) {
+      const index = order.indexOf(item.dataset.step);
+      item.classList.toggle("done", index < at);
+      item.classList.toggle("current", index === at);
+      item.toggleAttribute("aria-current", index === at);
+    }
+    const busy = !!document.querySelector("[data-turn-active='true']");
+    const key = JSON.stringify([next, busy]);
+    if (key === this.lastNext) {
+      return;
+    }
+    this.lastNext = key;
+    document.querySelector("#next-eyebrow").textContent = `Step ${at + 1} of 5`;
+    document.querySelector("#next-title").textContent = next.title;
+    document.querySelector("#next-body").textContent = next.body || "";
+    const action = document.querySelector("#next-action");
+    action.replaceChildren();
+    card.classList.toggle("busy", busy);
+    if (next.form) {
+      action.append(this.keyForm());
+    } else if (next.prompt) {
+      const button = HuddleView.el("button", busy ? "Huddle is working…" : next.button, "big", { type: "button", id: "next-button" });
+      button.disabled = busy;
+      button.addEventListener("click", () => HuddleView.send(next.prompt));
+      action.append(button);
+    }
+  }
+
+  /**
+   * The form that connects a visitor's own key through the runtime's settings, which
+   * keep it in this browser and send it only to the provider.
+   *
+   * :return: The form.
+   */
+  keyForm() {
+    const form = HuddleView.el("form", "", "key-form");
+    const label = HuddleView.el("label", "Your API key", "", { for: "quick-key" });
+    const row = HuddleView.el("div", "", "key-row");
+    const input = HuddleView.el("input", "", "", { id: "quick-key", type: "password", autocomplete: "off", spellcheck: "false", placeholder: "gsk_…, sk-…, AIza… or another provider's key" });
+    const submit = HuddleView.el("button", "Connect", "big", { type: "submit" });
+    row.append(input, submit);
+    const links = HuddleView.el("p", "", "tiny key-links");
+    links.append(
+      document.createTextNode("Free keys: "),
+      HuddleView.el("a", "Groq ↗", "", { href: "https://console.groq.com/keys", target: "_blank", rel: "noopener" }),
+      document.createTextNode(" · "),
+      HuddleView.el("a", "Google AI Studio ↗", "", { href: "https://aistudio.google.com/apikey", target: "_blank", rel: "noopener" }),
+      document.createTextNode(". OpenAI, Anthropic, OpenRouter and Otari keys work too. More options are in the chat's AI model settings."),
+    );
+    const note = HuddleView.el("p", "", "small field-error", { role: "alert" });
+    note.hidden = true;
+    form.append(label, row, links, note);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      HuddleView.connect(input.value.trim(), note);
+    });
+    return form;
+  }
+
+  /**
+   * Put a key in the runtime's own settings form and save it, as a visitor would there.
+   * The runtime recognises the provider from the key and reloads the page.
+   *
+   * :param key: The key.
+   * :param note: Where to say what went wrong.
+   */
+  static connect(key, note) {
+    const field = document.querySelector("#ns-key");
+    const say = (text) => {
+      note.textContent = text;
+      note.hidden = !text;
+    };
+    if (!key) {
+      say("Paste a key first.");
+      return;
+    }
+    if (!field) {
+      say("The chat's settings haven't loaded. Reload the page and try again.");
+      return;
+    }
+    say("");
+    for (const details of document.querySelectorAll("#agent-app details.ns-settings")) {
+      details.open = true;
+    }
+    field.value = key;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    setTimeout(() => {
+      document.querySelector("#ns-apply")?.click();
+      // A key the runtime doesn't recognise needs a provider URL and a model: those
+      // fields are now open in the chat's settings.
+      setTimeout(() => {
+        say("Huddle needs a little more for this key: finish in the AI model settings in the chat, then press Save and start.");
+        document.querySelector("#agent-app .ns-settings")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 2500);
+    }, 150);
+  }
+
+  /**
+   * Send a message to Huddle's agent, as if the visitor typed it.
+   *
+   * :param text: The message.
+   */
+  static send(text) {
+    const input = document.querySelector("#ns-input");
+    const send = document.querySelector("#ns-send");
+    if (!input || !send) {
+      return;
+    }
+    input.value = text;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    if (!send.disabled) {
+      send.click();
+    }
   }
 
   /**
@@ -549,6 +731,8 @@ class HuddleView {
 
 const view = new HuddleView();
 if (typeof document !== "undefined") {
+  // Keep the next-step button in step with the agent: disabled while it works.
+  setInterval(() => view.renderNext(App.page), 600);
   App.page.view = view;
   view.render(App.page);
   view.renderSellers();

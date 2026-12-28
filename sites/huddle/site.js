@@ -57,7 +57,9 @@ document.addEventListener("huddle:lock", async () => {
 });
 
 if (typeof window !== "undefined") {
-  await AssistantMount.start(new URL("./", import.meta.url).href);
+  const engine = await AssistantMount.start(new URL("./", import.meta.url).href);
+  // Tell the page's step guide whether the agent is ready and has a model.
+  view.setAssistant({ ready: !!engine, needsKey: engine ? AssistantMount.needsKey(engine) : true, failed: !engine });
 }
 
 export { AssistantMount };
