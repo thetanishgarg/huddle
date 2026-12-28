@@ -62,7 +62,7 @@
 .outcome-total .saved { color: var(--good); font-weight: 800; }
 .outcome-proof { margin: 12px 0 0; font-size: .85rem; font-weight: 800; color: var(--good); }
 .o1, .o2, .o3, .o4, .o5 { animation: reveal .5s ease-out both; }
-.o2 { animation-delay: .5s; } .o3 { animation-delay: 1s; } .o4 { animation-delay: 1.5s; } .o5 { animation-delay: 2s; }
+.o2 { animation-delay: .25s; } .o3 { animation-delay: .5s; } .o4 { animation-delay: .75s; } .o5 { animation-delay: 1s; }
 .o1 { animation-delay: .1s; }
 @keyframes reveal { from { opacity: 0; transform: translateY(8px); } }
 @keyframes flow { to { stroke-dashoffset: -22; } }
