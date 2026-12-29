@@ -61,6 +61,42 @@ export class RateLimit {
   }
 
   /**
+   * Ask a provider for less hidden reasoning where it lets the page choose. Groq's
+   * gpt-oss models think at medium effort unless told otherwise, and those thinking
+   * tokens count against a free key's tokens per minute. Huddle's agents only follow
+   * steps and call tools, so low effort is enough. Any other request is left as it is.
+   *
+   * :param host: The provider's host.
+   * :param body: The request body, as JSON text.
+   * :return: The body to send.
+   */
+  static tune(host, body) {
+    if (host !== "api.groq.com") {
+      return body;
+    }
+    try {
+      const request = JSON.parse(body);
+      if (/^openai\/gpt-oss/.test(request.model || "") && !request.reasoning_effort) {
+        request.reasoning_effort = "low";
+        return JSON.stringify(request);
+      }
+    } catch {
+      // Not JSON: send it as it is.
+    }
+    return body;
+  }
+
+  /**
+   * True when a 429 says a daily allowance is used up, which waiting a minute won't fix.
+   *
+   * :param text: The response body.
+   * :return: True or false.
+   */
+  static isDaily(text) {
+    return /per day|\(TPD\)|\(RPD\)|daily/i.test(text);
+  }
+
+  /**
    * Make chat completions requests retry on HTTP 429. Safe to call more than once.
    *
    * :param scope: The page's global object.
@@ -81,12 +117,17 @@ export class RateLimit {
       if (!/\/chat\/completions$/.test(url.pathname) || typeof init?.body !== "string") {
         return realFetch(input, init);
       }
+      init = { ...init, body: RateLimit.tune(url.host, init.body) };
       for (let attempt = 1; ; attempt += 1) {
         const response = await realFetch(input, init);
         if (response.status !== 429 || attempt >= RateLimit.ATTEMPTS) {
           return response;
         }
-        const text = await response.text().catch(() => "");
+        const text = await response.clone().text().catch(() => "");
+        if (RateLimit.isDaily(text)) {
+          scope.dispatchEvent?.(new CustomEvent("huddle:ratelimit-daily", { detail: { host: url.host } }));
+          return response;
+        }
         const seconds = RateLimit.waitSeconds(response.headers, text);
         scope.dispatchEvent?.(new CustomEvent("huddle:ratelimit", { detail: { host: url.host, seconds: seconds, attempt: attempt } }));
         await RateLimit.sleep(seconds, init.signal);

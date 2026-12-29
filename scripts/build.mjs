@@ -134,7 +134,10 @@ async function buildSite(site, out, values, check) {
     path.join(out, `${network}.hocon`),
     "--manifest", path.join(out, "agent-manifest.json"),
   ], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-  const warnings = output.split("\n").filter((line) => line.startsWith("WARNING"));
+  // Huddle turns the runtime's widget layer (CRUSE) off on purpose: its own page shows
+  // every step, and the widget prompt and tool nearly doubled each model request, more
+  // than a free AI key allows in a minute. So that one warning is expected.
+  const warnings = output.split("\n").filter((line) => line.startsWith("WARNING") && !line.startsWith('WARNING: No "cruse" block.'));
   console.log(`--- ${site} (${network}) → ${path.relative(ROOT, out) || "."}`);
   console.log(output.trim().split("\n").filter((line) => /^(WARNING|ERROR|OK|Wrote)/.test(line)).join("\n"));
   if (check && warnings.length) {

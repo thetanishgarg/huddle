@@ -39,7 +39,7 @@ export class SellerActions {
   static quote(rules, ledger, extra = {}) {
     return {
       name: "quote",
-      description: `${rules.QUOTE_HELP} Returns offerCode (a HUD1 code with every term and the total), the total, the lines and the terms. When ${rules.NAME} cannot supply it, offerCode ends in an X status and reason says why. Changes nothing and books nothing. Always give the visitor or the asking assistant the offerCode exactly as returned.`,
+      description: `${rules.QUOTE_HELP} Returns offerCode (a HUD1 code holding every term and the total), the total and the lines; an X status means it can't be supplied, and reason says why. Books nothing. Give the offerCode back exactly.`,
       effect: "read",
       inputSchema: rules.QUOTE_SCHEMA,
       execute: (args) => rules.quote(rules.fromArgs(args), ledger()),
@@ -58,7 +58,7 @@ export class SellerActions {
   static answerBid(rules, ledger, extra = {}) {
     return {
       name: "answer_bid",
-      description: `Answer a bid for the whole of one ${rules.NAME} offer code, by ${rules.NAME}'s own fixed rules: it accepts the bid (status A), makes a counter-offer (status C) or keeps the list price (status Q). Returns the new offerCode and the decision. Changes nothing and books nothing. Use it when asked to "bid" on an offer code. Give back the new offerCode exactly as returned.`,
+      description: `Answer a bid on one ${rules.NAME} offer code by ${rules.NAME}'s own rules: accept (status A), counter (C) or keep the list price (Q). Returns the new offerCode and the decision. Books nothing. Give the new offerCode back exactly.`,
       effect: "read",
       inputSchema: {
         type: "object",

@@ -149,8 +149,11 @@ class HuddleView {
     }
     if (screen === "plan") {
       const back = { label: "CHANGE THE CREW", go: "crew" };
-      if (busy || !verdict) {
+      if (busy) {
         return { title: "Huddle is negotiating", buttons: [back] };
+      }
+      if (!verdict) {
+        return { title: "Ask the sellers again", buttons: [{ label: "ASK THE SELLERS AGAIN →", prompt: "Ask the sellers again, then settle.", primary: true }, back] };
       }
       if (verdict.status === "over_budget") {
         return { title: "Send the bids", buttons: [{ label: "SEND THE BIDS →", prompt: "Go ahead and send the bids.", primary: true }, back] };
@@ -173,6 +176,16 @@ class HuddleView {
       return { title: "Book with each seller", buttons: [{ label: "BOOK EVERYTHING →", prompt: "Book everything for us.", primary: true }, { label: "ADD THE GROUP PHOTO", go: "photo" }] };
     }
     return { title: "Add the group photo", buttons: [{ label: "← BACK TO THE TRIP", go: this.reached(page) }] };
+  }
+
+  /**
+   * The agent's latest reply in the chat, as plain text.
+   *
+   * :return: The text, or "".
+   */
+  lastReply() {
+    const replies = [...document.querySelectorAll("#ns-msgs .ns-msg.bot:not(.ns-consent)")];
+    return replies[replies.length - 1]?.innerText?.replace(/\s+/g, " ").trim() || "";
   }
 
   /**
@@ -284,7 +297,13 @@ class HuddleView {
     const ready = page.checkLock();
     let title = "ASKING THE SELLERS…";
     let body = "Huddle's agent is on the ferry's, the guesthouse's and the scooter rental's own websites.";
-    if (verdict?.status === "unavailable") {
+    const stalled = round && !verdict && !busy;
+    if (stalled) {
+      title = "THE SELLERS DIDN'T ANSWER.";
+      body = this.limited
+        ? "Your AI key hit its provider's rate limit, so the round ran out of time. Free keys allow only a few requests a minute: wait a minute and ask again, or use a key with higher limits."
+        : `The round stopped before every seller answered. ${HuddleView.clip(this.lastReply() || "", 160)}`.trim();
+    } else if (verdict?.status === "unavailable") {
       title = `${Dates.short(round.trip.start).split(" ")[0].toUpperCase()}'S A NO-GO.`;
       body = `${verdict.summary} ${verdict.suggestion || ""}`;
     } else if (verdict?.status === "over_budget") {
@@ -307,7 +326,23 @@ class HuddleView {
     document.querySelector("#sellers-live").replaceChildren(...this.sellerRows(round));
     const side = document.querySelector("#deck-b");
     side.replaceChildren();
-    if (ready.ok) {
+    if (round && !verdict) {
+      side.append(HuddleView.el("p", busy ? "LIVE" : "WHAT HAPPENED", "deck-b-label"));
+      if (busy && this.turnStarted) {
+        const seconds = Math.round((Date.now() - this.turnStarted) / 1000);
+        side.append(HuddleView.el("p", `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`, "deck-clock"));
+      }
+      for (const kind of Arbiter.KINDS) {
+        const offer = round.offers[kind];
+        const asked = round.requests[kind];
+        side.append(HuddleView.el("p", `${offer ? "✓" : busy ? "…" : "✕"} ${SELLERS[kind].name}: ${offer ? "answered" : asked ? (busy ? "asked, waiting for its agent" : "no answer") : "not asked yet"}`, `deck-b-line ${offer ? "ok" : busy ? "" : "bad"}`));
+      }
+      if (this.waiting && this.waiting.until > Date.now()) {
+        side.append(HuddleView.el("p", `Your provider asked for a pause: ${Math.max(1, Math.round((this.waiting.until - Date.now()) / 1000))} s`, "deck-b-line warn"));
+      } else if (this.limited) {
+        side.append(HuddleView.el("p", `Your provider limited this key ${this.limited} ${this.limited === 1 ? "time" : "times"}.`, "deck-b-line warn"));
+      }
+    } else if (ready.ok) {
       side.append(HuddleView.el("p", "THE SPLIT", "deck-b-label"));
       for (const share of ready.verdict.shares) {
         const row = HuddleView.el("p", "", "share-row");
@@ -331,7 +366,9 @@ class HuddleView {
   sellerRows(round) {
     return Arbiter.KINDS.map((kind) => {
       const offer = round?.offers[kind];
-      const row = HuddleView.el("li", "", `seller-row ${offer ? `status-${offer.status}` : round?.requests[kind] ? "status-waiting" : ""}`);
+      const live = !!document.querySelector("[data-turn-active='true']");
+      const missing = !offer && round?.requests[kind] && !round.verdict && !live;
+      const row = HuddleView.el("li", "", `seller-row ${offer ? `status-${offer.status}` : missing ? "status-X" : round?.requests[kind] ? "status-waiting" : ""}`);
       const price = HuddleView.el("span", "", "seller-price");
       if (offer && offer.status !== "X") {
         if (round.was?.[kind]) {
@@ -341,7 +378,7 @@ class HuddleView {
       }
       row.append(
         HuddleView.el("span", `${SELLERS[kind].emoji} ${SELLERS[kind].name.toUpperCase()}`, "seller-name"),
-        HuddleView.el("span", offer ? STATUS[offer.status].words.toUpperCase() : round?.requests[kind] ? "ASKING…" : "—", "seller-status"),
+        HuddleView.el("span", offer ? STATUS[offer.status].words.toUpperCase() : missing ? "NO ANSWER" : round?.requests[kind] ? "ASKING…" : "—", "seller-status"),
         price,
       );
       return row;
@@ -994,8 +1031,14 @@ const view = new HuddleView();
 if (typeof document !== "undefined") {
   // Keep the action bar in step with the agent: its words, and buttons off while it works.
   setInterval(() => {
-    if (!document.querySelector("[data-turn-active='true']")) {
+    const busy = !!document.querySelector("[data-turn-active='true']");
+    if (busy && !view.turnStarted) {
+      view.turnStarted = Date.now();
+      view.limited = 0;
+    }
+    if (!busy) {
       view.planning = false;
+      view.turnStarted = null;
     }
     view.renderFlow(App.page);
   }, 600);
@@ -1031,6 +1074,7 @@ if (typeof document !== "undefined") {
   }
   window.addEventListener("huddle:ratelimit", (event) => {
     view.waiting = { host: event.detail.host, until: Date.now() + event.detail.seconds * 1000 };
+    view.limited = (view.limited || 0) + 1;
   });
   window.addEventListener("huddle:ratelimit-done", () => {
     view.waiting = null;
