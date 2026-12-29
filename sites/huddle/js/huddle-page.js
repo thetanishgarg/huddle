@@ -401,6 +401,54 @@ export class HuddlePage {
   }
 
   /**
+   * Keep each seller's offer code the moment it appears in a tool result sent to a
+   * model, before the planner settles. A round that runs out of time then keeps the
+   * answers that arrived, and asking again goes only to the sellers still missing.
+   *
+   * :param text: Tool result text from a model request.
+   * :return: The kinds of seller whose offer changed.
+   */
+  noteOffers(text) {
+    const round = this.current();
+    if (!round || this.deal || (round.verdict && round.verdict.status !== "waiting" && round.verdict.status !== "over_budget")) {
+      return [];
+    }
+    const codes = OfferCode.findAll(text);
+    if (!codes.length) {
+      return [];
+    }
+    const read = Arbiter.readOffers(codes, round.trip, round.list);
+    const changed = [];
+    round.was = round.was || {};
+    for (const [kind, offer] of Object.entries(read.offers)) {
+      const earlier = round.offers[kind];
+      if (earlier?.code === offer.code) {
+        continue;
+      }
+      // Under a bid, only the sellers that got a bid send new codes.
+      if (round.verdict?.status === "over_budget" && !(round.verdict.bids || []).some((bid) => bid.kind === kind)) {
+        continue;
+      }
+      if (earlier) {
+        round.was[kind] = round.was[kind] || earlier.total;
+      }
+      round.offers[kind] = offer;
+      changed.push(kind);
+    }
+    if (changed.length) {
+      const missing = Object.keys(round.requests).filter((kind) => !round.offers[kind]);
+      if (!round.verdict) {
+        this.next = missing.length
+          ? { step: "Ask the sellers that haven't answered", requests: HuddlePage.toolRequests(Object.fromEntries(missing.map((kind) => [kind, round.requests[kind]]))), then: `Then call website_settle_trip with offer_codes ${JSON.stringify(Object.values(round.offers).map((each) => each.code))} and the new codes.` }
+          : { step: "Settle the round", then: `Call website_settle_trip with offer_codes ${JSON.stringify(Object.values(round.offers).map((each) => each.code))}.` };
+      }
+      this.version += 1;
+      this.render();
+    }
+    return changed;
+  }
+
+  /**
    * Record seller offer codes in the current round and let the arbiter settle it.
    *
    * :param args: {offer_codes}.

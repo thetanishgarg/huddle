@@ -105,7 +105,7 @@ export class PrivacyLedger {
     this.entries.push(entry);
     this.entries.splice(0, Math.max(0, this.entries.length - PrivacyLedger.MAX_ENTRIES));
     for (const listener of this.listeners) {
-      listener(entry);
+      listener(entry, body);
     }
     return entry;
   }

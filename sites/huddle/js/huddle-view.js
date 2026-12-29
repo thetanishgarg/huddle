@@ -153,7 +153,9 @@ class HuddleView {
         return { title: "Huddle is negotiating", buttons: [back] };
       }
       if (!verdict) {
-        return { title: "Ask the sellers again", buttons: [{ label: "ASK THE SELLERS AGAIN →", prompt: "Ask the sellers again, then settle.", primary: true }, back] };
+        const missing = Object.keys(round.requests).filter((kind) => !round.offers[kind]).length;
+        const label = !missing ? "SETTLE THE ROUND →" : missing === Object.keys(round.requests).length ? "ASK THE SELLERS AGAIN →" : `ASK THE ${missing} MISSING →`;
+        return { title: "Ask the sellers again", buttons: [{ label: label, prompt: missing ? "Ask the sellers that haven't answered, then settle." : "Settle the round with the offers we have.", primary: true }, back] };
       }
       if (verdict.status === "over_budget") {
         return { title: "Send the bids", buttons: [{ label: "SEND THE BIDS →", prompt: "Go ahead and send the bids.", primary: true }, back] };
@@ -299,9 +301,10 @@ class HuddleView {
     let body = "Huddle's agent is on the ferry's, the guesthouse's and the scooter rental's own websites.";
     const stalled = round && !verdict && !busy;
     if (stalled) {
-      title = "THE SELLERS DIDN'T ANSWER.";
+      const answered = Object.keys(round.offers).length;
+      title = answered ? `${answered} OF ${Object.keys(round.requests).length} ANSWERED.` : "THE SELLERS DIDN'T ANSWER.";
       body = this.limited
-        ? "Your AI key hit its provider's rate limit, so the round ran out of time. Free keys allow only a few requests a minute: wait a minute and ask again, or use a key with higher limits."
+        ? "Your AI key hit its provider's rate limit, so the round ran out of time. Huddle kept every answer that arrived: wait a minute and ask the rest, or use a key with higher limits."
         : `The round stopped before every seller answered. ${HuddleView.clip(this.lastReply() || "", 160)}`.trim();
     } else if (verdict?.status === "unavailable") {
       title = `${Dates.short(round.trip.start).split(" ")[0].toUpperCase()}'S A NO-GO.`;

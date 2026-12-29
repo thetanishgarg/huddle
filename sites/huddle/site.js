@@ -14,6 +14,13 @@ if (typeof window !== "undefined") {
   RateLimit.install(window);
   ledger.install(window);
   ledger.listeners.add(() => view.renderLedger(ledger));
+  // A seller's offer code shows on the board as soon as it reaches any agent.
+  ledger.listeners.add((entry, body) => {
+    const results = (body?.messages || []).filter((message) => message.role === "tool").map((message) => String(message.content || ""));
+    if (results.length) {
+      App.page.noteOffers(results.join("\n"));
+    }
+  });
   view.renderLedger(ledger);
 }
 
