@@ -62,7 +62,7 @@ body.huddle-home, body.brief-page { background: var(--paper); color: var(--ink);
 /* Intro: the promise on the left, the product playing on the right */
 .intro { min-height: calc(100svh - 70px); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr); gap: clamp(24px, 4vw, 64px); align-items: center; padding: 24px clamp(16px, 5vw, 64px) 64px; }
 .kicker { display: flex; align-items: center; gap: 10px; font: 400 1.05rem var(--display); letter-spacing: .04em; color: var(--muted); margin: 0 0 18px; }
-.hero-title { font: 400 clamp(3.4rem, 8.4vw, 8.6rem)/.86 var(--display); text-transform: uppercase; margin: 0 0 24px; color: var(--ink); animation: rise .7s cubic-bezier(.2, .8, .2, 1) both; }
+.hero-title { font: 400 clamp(3.4rem, 8.4vw, 8.6rem)/.9 var(--display); text-transform: uppercase; margin: 0 0 24px; color: var(--ink); animation: rise .7s cubic-bezier(.2, .8, .2, 1) both; }
 .hero-title .lime { color: var(--lime); }
 .intro-sub { max-width: 540px; color: var(--muted); font-size: clamp(1.05rem, 1.5vw, 1.2rem); margin: 0 0 28px; animation: rise .7s .12s both; }
 .intro-actions { display: flex; gap: 12px; flex-wrap: wrap; animation: rise .7s .2s both; }

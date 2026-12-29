@@ -166,6 +166,8 @@ try {
   }
   await page.waitForTimeout(1200);
   await page.screenshot({ path: path.join(SHOTS, "00-first-screen.png") });
+  await page.waitForTimeout(7000);
+  await page.screenshot({ path: path.join(SHOTS, "00b-hero-demo.png") });
   await shot("01-start");
   await page.waitForFunction(() => document.querySelector("#next-title")?.textContent === "Connect an AI model", null, { timeout: 30000 });
   assert.ok(await page.locator(".screen-key").isVisible(), "the first step asks for a key");
