@@ -319,6 +319,22 @@ try {
   assert.ok(model.requests.length > 10, "the scripted model answered the turns");
   const sellerRuns = model.requests.filter((raw) => !raw.includes("planner on the Huddle website")).length;
   console.log(`E2E PASS on ${HUDDLE}: ${model.requests.length} model requests (${sellerRuns} by seller desks), ${allowed} consents, 3 bookings.`);
+  // How big each model request is, to keep a round within a free key's limits.
+  const sizes = model.requests.map((raw) => {
+    const body = JSON.parse(raw);
+    const system = body.messages?.find((message) => message.role === "system")?.content || "";
+    return {
+      agent: /planner on the Huddle/.test(system) ? "huddle" : (system.match(/on the (.+?) website/) || [])[1] || "?",
+      chars: raw.length,
+      systemChars: String(system).length,
+      toolsChars: JSON.stringify(body.tools || []).length,
+      messages: body.messages?.length || 0,
+      tools: (body.tools || []).map((tool) => tool.function?.name),
+    };
+  });
+  await writeFile(path.join(SHOTS, "requests.json"), JSON.stringify(sizes, null, 2));
+  await writeFile(path.join(SHOTS, "request-sample.json"), model.requests[0] || "");
+  await writeFile(path.join(SHOTS, "request-sample-seller.json"), model.requests.find((raw) => !raw.includes("planner on the Huddle")) || "");
   await writeFile(path.join(SHOTS, "summary.json"), JSON.stringify({ result: "PASS", modelRequests: model.requests.length, consents: allowed, consoleErrors }, null, 2));
 } catch (error) {
   await shot("failure").catch(() => {});
