@@ -321,7 +321,12 @@ try {
   console.log(`E2E PASS on ${HUDDLE}: ${model.requests.length} model requests (${sellerRuns} by seller desks), ${allowed} consents, 3 bookings.`);
   // How big each model request is, to keep a round within a free key's limits.
   const sizes = model.requests.map((raw) => {
-    const body = JSON.parse(raw);
+    let body = {};
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return { agent: "?", chars: raw.length, unparsed: raw.slice(0, 200) };
+    }
     const system = body.messages?.find((message) => message.role === "system")?.content || "";
     return {
       agent: /planner on the Huddle/.test(system) ? "huddle" : (system.match(/on the (.+?) website/) || [])[1] || "?",
