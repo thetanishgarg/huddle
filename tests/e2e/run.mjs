@@ -319,6 +319,31 @@ try {
   await page.locator("#ledger").screenshot({ path: path.join(SHOTS, "07-privacy-ledger.png") });
   await page.locator("#wire").screenshot({ path: path.join(SHOTS, "08-live-wire.png") });
 
+  // The agent details window that the console opens is readable: its instructions have
+  // enough contrast with their background.
+  await page.locator("#agent-app .ns-anode").first().click();
+  await page.waitForSelector("#ns-modal:not([hidden])");
+  const contrast = await page.evaluate(() => {
+    const rgb = (text) => text.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+    const lum = ([r, g, b]) => {
+      const [R, G, B] = [r, g, b].map((v) => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+    };
+    const ratio = (el) => {
+      const style = getComputedStyle(el);
+      const [a, b] = [lum(rgb(style.color)), lum(rgb(style.backgroundColor))].sort((x, y) => y - x);
+      return (a + 0.05) / (b + 0.05);
+    };
+    const pre = document.querySelector("#ns-modal-card pre");
+    return { card: ratio(document.querySelector("#ns-modal-card")), pre: pre ? ratio(pre) : 21 };
+  });
+  assert.ok(contrast.card >= 4.5 && contrast.pre >= 4.5, `the agent details window is hard to read: ${JSON.stringify(contrast)}`);
+  await page.locator("#ns-modal-card").screenshot({ path: path.join(SHOTS, "08b-agent-details.png") });
+  await page.click("#ns-modal-card .ns-modal-close");
+
   // A real group: the organizer starts one, a friend seals a brief on their own page
   // from the invite, and the sealed link brings it into the organizer's group.
   await page.click("#stepper [data-step='crew'] button");

@@ -147,6 +147,9 @@ class HuddleView {
       const short = page.vault.length < 2;
       return { title: "Plan the weekend", buttons: [{ label: short ? "WAITING FOR THE CREW" : "PLAN THE WEEKEND →", prompt: "Plan our Lantern Isle weekend, this Friday to Sunday.", primary: true, disabled: short, sellers: true }] };
     }
+    if ((screen === "plan" || screen === "deal") && page.deal) {
+      return { title: "Book with each seller", buttons: [{ label: "BACK TO BOOKING →", go: "book", primary: true }] };
+    }
     if (screen === "plan") {
       const back = { label: "CHANGE THE CREW", go: "crew" };
       if (busy) {
@@ -357,6 +360,9 @@ class HuddleView {
     } else if (verdict?.status === "waiting") {
       title = "WAITING ON A SELLER.";
       body = verdict.summary;
+    } else if (verdict?.status === "deal_ready" && page.deal) {
+      title = `LOCKED. ${HuddleView.rupees(verdict.total)}.`;
+      body = `The group locked deal ${page.deal.reference} from this round. Booking happens on each seller's own site.`;
     } else if (ready.ok) {
       const { saved } = HuddleView.savings(ready.round, ready.verdict.total);
       title = `${HuddleView.rupees(ready.verdict.total)}. EVERYONE'S IN.`;
