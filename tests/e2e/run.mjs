@@ -92,7 +92,7 @@ context.on("request", (request) => {
  */
 async function fits(name) {
   const box = await page.evaluate(() => {
-    document.querySelector("#app").scrollIntoView();
+    document.querySelector("#app").scrollIntoView({ behavior: "instant", block: "start" });
     const app = document.querySelector("#app").getBoundingClientRect();
     const bar = document.querySelector("#next-card").getBoundingClientRect();
     return { appBottom: app.bottom, barBottom: bar.bottom, height: innerHeight, width: innerWidth, wide: document.documentElement.scrollWidth };
