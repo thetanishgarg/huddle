@@ -95,7 +95,9 @@ async function fits(name) {
     document.querySelector("#app").scrollIntoView({ behavior: "instant", block: "start" });
     const app = document.querySelector("#app").getBoundingClientRect();
     const bar = document.querySelector("#next-card").getBoundingClientRect();
-    return { appBottom: app.bottom, barBottom: bar.bottom, height: innerHeight, width: innerWidth, wide: document.documentElement.scrollWidth };
+    const over = [...document.querySelectorAll("body *")].filter((el) => el.getBoundingClientRect().right > innerWidth + 1 && el.getClientRects().length)
+      .slice(0, 4).map((el) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}.${String(el.className).split(" ").join(".")}`);
+    return { appBottom: app.bottom, barBottom: bar.bottom, height: innerHeight, width: innerWidth, wide: document.documentElement.scrollWidth, over };
   });
   assert.ok(box.barBottom <= box.height + 1 && box.appBottom <= box.height + 1, `the ${name} step runs past the window (${JSON.stringify(box)})`);
   assert.ok(box.wide <= box.width + 1, `the page is wider than the window at the ${name} step (${JSON.stringify(box)})`);

@@ -456,3 +456,12 @@ body.huddle-home .ns-node.origin { background: #2a2410; color: var(--ink); }
   .postcard-photo { max-height: 30vh; }
   .hero-title { font-size: clamp(2.8rem, 14vw, 4.4rem); }
 }
+@media (max-width: 620px) {
+  body.huddle-home .assistant-panels { grid-template-columns: minmax(0, 1fr); }
+  body.huddle-home #agent-app, .console-grid, .console-side, .panel { min-width: 0; max-width: 100%; }
+  .ledger-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .proof li { max-width: 30%; }
+  .demo-card { transform: none; }
+  .fair strong { overflow-wrap: anywhere; }
+}
+html, body { overflow-x: clip; }
