@@ -369,3 +369,90 @@ body.brief-page .site-footer { border: 0; color: var(--muted); }
 .deck-b-line.ok { color: var(--lime); }
 .deck-b-line.bad { color: var(--bad); }
 .deck-b-line.warn { color: var(--warn); }
+
+/* ---------- One step, one screen ----------
+   The planner is exactly the window's height under the top bar, on any device. The
+   step's content shrinks its type with the window's height, and the action bar always
+   stays in view, so nobody scrolls to reach a button. */
+.topbar { height: 68px; padding-top: 0; padding-bottom: 0; }
+.app { height: calc(100svh - 84px); min-height: 520px; scroll-margin-top: 76px; overflow: hidden; padding: clamp(14px, 2.2vh, 32px) clamp(14px, 3vw, 36px); }
+.app-bar { margin-bottom: clamp(10px, 2.4vh, 36px); flex: none; }
+.screen { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.huge { font-size: clamp(2.2rem, min(8.5vw, 10.5vh), 7.2rem); margin-bottom: clamp(8px, 1.6vh, 18px); }
+.eyebrow { margin-bottom: clamp(6px, 1.2vh, 14px); }
+.lead { font-size: clamp(.95rem, min(1.5vw, 2.1vh), 1.15rem); margin-bottom: clamp(10px, 2vh, 22px); }
+.seller-row { padding: clamp(8px, 1.5vh, 16px) clamp(12px, 1.6vw, 20px); font-size: clamp(1rem, min(2.1vw, 2.9vh), 1.55rem); border-radius: 16px; }
+.sellers-live { gap: clamp(6px, 1vh, 10px); }
+.deck-b { min-height: 0; padding: clamp(12px, 2vh, 20px); }
+.deck-clock { font-size: clamp(2rem, 6vh, 3.2rem); }
+.share-row { font-size: clamp(1.1rem, 3vh, 1.6rem); }
+.friend { padding: clamp(10px, 1.8vh, 18px) 18px; }
+.friend-name { font-size: clamp(1.5rem, 3.6vh, 2.1rem); }
+.crew { margin-bottom: clamp(10px, 2vh, 20px); }
+.action-bar { flex: none; margin-top: clamp(10px, 2vh, 28px); padding-top: clamp(10px, 1.8vh, 20px); }
+.agent-says { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.btn-lg { padding: clamp(10px, 1.6vh, 16px) clamp(18px, 2vw, 30px); font-size: clamp(1.1rem, 2.4vh, 1.45rem); }
+.photo-grid { height: 100%; }
+.postcard { max-width: min(100%, 62vh); justify-self: center; }
+.postcard-photo { max-height: 42vh; }
+.postcard strong { font-size: clamp(2rem, 5vh, 3.4rem); }
+.key-form input { padding: clamp(12px, 1.8vh, 16px) 22px; }
+
+/* The runtime's own panels (agent cards, the agent details window, activity rows, consent
+   cards) come with light backgrounds: make them dark so their text stays readable. */
+body.huddle-home .ns-anode, body.huddle-home .ns-tbox, body.huddle-home .ns-w-choice { background: #141414; color: var(--ink); border-color: var(--line-strong); }
+body.huddle-home .ns-modal { background: rgb(0 0 0 / .72); }
+body.huddle-home .ns-modal-card { background: #121212; color: var(--ink); border: 1.5px solid var(--line-strong); border-radius: 22px; }
+body.huddle-home .ns-modal-card h4 { color: var(--lime); font: 400 1.6rem var(--display); text-transform: uppercase; }
+body.huddle-home .ns-modal-card .ns-mrole, body.huddle-home .ns-modal-card h5 { color: #a8a8a8; }
+body.huddle-home .ns-modal-card pre { background: #050505; color: #e6e6e6; border: 1px solid var(--line); }
+body.huddle-home .ns-modal-close { color: var(--ink); }
+body.huddle-home .ns-mact, body.huddle-home .ns-row { background: #161616; color: var(--ink); }
+body.huddle-home .ns-row pre { background: #050505; color: #e6e6e6; border-color: var(--line); }
+body.huddle-home .ns-row.k-remote_call { background: #1c1220; }
+body.huddle-home .ns-row.k-mcp_call { background: #0f1c1a; }
+body.huddle-home .ns-row.k-error, body.huddle-home .ns-row.status-error { background: #241212; }
+body.huddle-home .ns-consent { background: #1a1a0d; border-color: var(--lime); color: var(--ink); }
+body.huddle-home .ns-linker { background: #0d1a22; color: var(--ink); }
+body.huddle-home .ns-widget { background: #141414; color: var(--ink); }
+body.huddle-home .ns-node.origin { background: #2a2410; color: var(--ink); }
+
+@media (max-width: 980px) {
+  .deck { grid-template-columns: 1fr; }
+  .deck-b { order: -1; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+  .deck-b-label { display: none; }
+  .deck-clock { font-size: 1.6rem; }
+  .share-row { grid-template-columns: auto auto 16px; font-size: 1rem; border: 0; padding: 0; }
+  .photo-grid { grid-template-columns: 1fr; height: auto; }
+}
+@media (max-width: 620px) {
+  .topbar { height: 56px; }
+  .app { margin: 0 6px; height: calc(100svh - 64px); min-height: 480px; scroll-margin-top: 60px; border-radius: 22px; }
+  .app-bar { flex-wrap: nowrap; gap: 8px; }
+  .progress { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: 1; }
+  .progress::-webkit-scrollbar { display: none; }
+  .progress li + li::before { width: 4px; margin-right: 2px; }
+  .progress button { padding: 3px 8px; font-size: .85rem; }
+  .leak-pill { font-size: .8rem; padding: 3px 9px; white-space: nowrap; }
+  .leak-pill span { font-size: .95rem; }
+  .huge { font-size: clamp(2rem, min(12vw, 8vh), 3.4rem); }
+  .seller-row { grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 1.05rem; }
+  .seller-status { grid-row: 2; grid-column: 1; font-size: .85em; }
+  .seller-price { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+  .crew { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .friend { grid-template-columns: 1fr; padding: 10px 12px; }
+  .friend .chip { grid-row: auto; grid-column: auto; justify-self: start; padding: 3px 10px; font-size: .8rem; }
+  .screen-head { gap: 10px; }
+  .tabs { width: 100%; }
+  .tab { flex: 1; padding: 6px 8px; font-size: .9rem; }
+  .action-bar { gap: 8px; }
+  .agent-line { flex-basis: 100%; }
+  .agent-says { font-size: .9rem; }
+  .action-buttons { flex-wrap: nowrap; }
+  .action-buttons .btn { flex: 1; width: auto; padding: 10px 12px; font-size: 1rem; }
+  .action-buttons .btn-ghost { flex: 0 1 auto; }
+  .key-form { flex-direction: column; }
+  .key-form input { flex: none; width: 100%; }
+  .postcard-photo { max-height: 30vh; }
+  .hero-title { font-size: clamp(2.8rem, 14vw, 4.4rem); }
+}

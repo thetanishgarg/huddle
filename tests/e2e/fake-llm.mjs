@@ -12,6 +12,10 @@ import { ScriptedModel } from "./scripted-model.mjs";
  */
 export function startFakeLlm(port) {
   const model = new ScriptedModel();
+  // The fourth model request is turned away once with HTTP 429, as a free key's
+  // per-minute limit would, so the run also checks that the page waits and retries.
+  let posts = 0;
+  model.limited = 0;
   const server = http.createServer((request, response) => {
     response.setHeader("Access-Control-Allow-Origin", "*");
     response.setHeader("Access-Control-Allow-Headers", "authorization, content-type");
@@ -34,6 +38,12 @@ export function startFakeLlm(port) {
         body = JSON.parse(raw || "{}");
       } catch {
         response.writeHead(400).end();
+        return;
+      }
+      posts += 1;
+      if (posts === 4) {
+        model.limited += 1;
+        response.writeHead(429, { "Content-Type": "application/json", "retry-after": "1" }).end(JSON.stringify({ error: { message: "Rate limit reached on tokens per minute (TPM): Limit 8000. Please try again in 1s." } }));
         return;
       }
       model.requests.push(raw);

@@ -84,6 +84,23 @@ context.on("request", (request) => {
  *
  * :param name: The file name, without .png.
  */
+/**
+ * Check that the planner's current step fits the window, action bar included, once the
+ * planner is scrolled into view.
+ *
+ * :param name: The step, for the message.
+ */
+async function fits(name) {
+  const box = await page.evaluate(() => {
+    document.querySelector("#app").scrollIntoView();
+    const app = document.querySelector("#app").getBoundingClientRect();
+    const bar = document.querySelector("#next-card").getBoundingClientRect();
+    return { appBottom: app.bottom, barBottom: bar.bottom, height: innerHeight, width: innerWidth, wide: document.documentElement.scrollWidth };
+  });
+  assert.ok(box.barBottom <= box.height + 1 && box.appBottom <= box.height + 1, `the ${name} step runs past the window (${JSON.stringify(box)})`);
+  assert.ok(box.wide <= box.width + 1, `the page is wider than the window at the ${name} step (${JSON.stringify(box)})`);
+}
+
 async function shot(name) {
   await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true });
 }
@@ -171,6 +188,7 @@ try {
   await shot("01-start");
   await page.waitForFunction(() => document.querySelector("#next-title")?.textContent === "Connect an AI model", null, { timeout: 30000 });
   assert.ok(await page.locator(".screen-key").isVisible(), "the first step asks for a key");
+  await fits("key");
   await page.locator("#app").screenshot({ path: path.join(SHOTS, "01a-key.png") });
 
   // Point the assistant at the scripted model, as a visitor would set their provider.
@@ -190,6 +208,7 @@ try {
 
   await page.waitForFunction(() => document.querySelector("#next-title")?.textContent === "Plan the weekend", null, { timeout: 15000 });
   assert.ok(await page.locator(".screen-crew").isVisible(), "after the key, the crew comes next");
+  await fits("crew");
   await page.locator("#app").screenshot({ path: path.join(SHOTS, "01c-crew.png") });
   const first = await say("Plan our Lantern Isle weekend, this Friday to Sunday.");
   assert.match(first, /Lantern Ferry/);
@@ -200,6 +219,7 @@ try {
   }
   await page.waitForSelector(".round-unavailable");
   await shot("02-round1-unavailable");
+  await fits("plan");
   await page.locator("#app").screenshot({ path: path.join(SHOTS, "02a-plan.png") });
 
   const second = await say("Yes, try the dates the arbiter suggested.");
@@ -215,6 +235,7 @@ try {
   assert.match(board, /Counter-offer/);
   await shot("04-deal-ready");
   await page.waitForFunction(() => document.querySelector("#next-title")?.textContent === "Everyone approves the deal", null, { timeout: 15000 });
+  await fits("deal");
   await page.locator("#app").screenshot({ path: path.join(SHOTS, "04a-deal.png") });
 
   const fourth = await say("Lock the deal.");
@@ -229,6 +250,7 @@ try {
   await shot("06-booked");
   await page.waitForFunction(() => document.querySelector("#app")?.dataset.screen === "book", null, { timeout: 15000 });
   await page.waitForFunction(() => document.querySelector("#book-title")?.textContent.startsWith("BOOKED"), null, { timeout: 15000 });
+  await fits("book");
   await page.locator("#app").screenshot({ path: path.join(SHOTS, "06a-book.png") });
 
   // The group photo becomes a postcard, kept on this device.
@@ -259,7 +281,22 @@ try {
   const download = page.waitForEvent("download");
   await page.click("#photo-save");
   assert.equal((await download).suggestedFilename(), "huddle-postcard.png");
+  await fits("photo");
   await page.locator("#app").screenshot({ path: path.join(SHOTS, "06b-photo.png") });
+
+  // The same steps on a phone and on a short laptop screen.
+  for (const [label, size] of [["phone", { width: 390, height: 844 }], ["laptop", { width: 1280, height: 720 }]]) {
+    await page.setViewportSize(size);
+    for (const step of ["crew", "plan", "deal", "book", "photo"]) {
+      await page.click(`#stepper [data-step='${step}'] button`);
+      await page.waitForTimeout(400);
+      await fits(`${label} ${step}`);
+      await page.screenshot({ path: path.join(SHOTS, `m-${label}-${step}.png`) });
+    }
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.screenshot({ path: path.join(SHOTS, `m-${label}-hero.png`) });
+  }
+  await page.setViewportSize({ width: 1400, height: 1000 });
 
   // Each seller's own page shows the booking, made in its own window.
   for (const [index, address] of SELLERS.entries()) {
@@ -319,6 +356,9 @@ try {
     }
   }
   assert.ok(model.requests.length > 10, "the scripted model answered the turns");
+  if (!LIVE) {
+    assert.equal(model.limited, 1, "the scripted provider turned one request away with 429");
+  }
   const sellerRuns = model.requests.filter((raw) => !raw.includes("planner on the Huddle website")).length;
   console.log(`E2E PASS on ${HUDDLE}: ${model.requests.length} model requests (${sellerRuns} by seller desks), ${allowed} consents, 3 bookings.`);
   // How big each model request is, to keep a round within a free key's limits.

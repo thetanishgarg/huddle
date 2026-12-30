@@ -145,7 +145,7 @@ class HuddleView {
     }
     if (screen === "crew") {
       const short = page.vault.length < 2;
-      return { title: "Plan the weekend", buttons: [{ label: short ? "WAITING FOR THE CREW" : "PLAN THE WEEKEND →", prompt: "Plan our Lantern Isle weekend, this Friday to Sunday.", primary: true, disabled: short }] };
+      return { title: "Plan the weekend", buttons: [{ label: short ? "WAITING FOR THE CREW" : "PLAN THE WEEKEND →", prompt: "Plan our Lantern Isle weekend, this Friday to Sunday.", primary: true, disabled: short, sellers: true }] };
     }
     if (screen === "plan") {
       const back = { label: "CHANGE THE CREW", go: "crew" };
@@ -155,16 +155,16 @@ class HuddleView {
       if (!verdict) {
         const missing = Object.keys(round.requests).filter((kind) => !round.offers[kind]).length;
         const label = !missing ? "SETTLE THE ROUND →" : missing === Object.keys(round.requests).length ? "ASK THE SELLERS AGAIN →" : `ASK THE ${missing} MISSING →`;
-        return { title: "Ask the sellers again", buttons: [{ label: label, prompt: missing ? "Ask the sellers that haven't answered, then settle." : "Settle the round with the offers we have.", primary: true }, back] };
+        return { title: "Ask the sellers again", buttons: [{ label: label, prompt: missing ? "Ask the sellers that haven't answered, then settle." : "Settle the round with the offers we have.", primary: true, sellers: true, retry: true }, back] };
       }
       if (verdict.status === "over_budget") {
-        return { title: "Send the bids", buttons: [{ label: "SEND THE BIDS →", prompt: "Go ahead and send the bids.", primary: true }, back] };
+        return { title: "Send the bids", buttons: [{ label: "SEND THE BIDS →", prompt: "Go ahead and send the bids.", primary: true, sellers: true }, back] };
       }
       if (verdict.status === "waiting") {
-        return { title: "Ask the sellers again", buttons: [{ label: "ASK AGAIN →", prompt: "Ask the sellers that haven't answered again, then settle.", primary: true }, back] };
+        return { title: "Ask the sellers again", buttons: [{ label: "ASK AGAIN →", prompt: "Ask the sellers that haven't answered again, then settle.", primary: true, sellers: true, retry: true }, back] };
       }
       if (verdict.suggestedStarts?.length) {
-        return { title: "Try the dates the rules suggested", buttons: [{ label: `TRY ${Dates.short(verdict.suggestedStarts[0]).toUpperCase()} →`, prompt: "Yes, try the dates the arbiter suggested.", primary: true }, back] };
+        return { title: "Try the dates the rules suggested", buttons: [{ label: `TRY ${Dates.short(verdict.suggestedStarts[0]).toUpperCase()} →`, prompt: "Yes, try the dates the arbiter suggested.", primary: true, sellers: true }, back] };
       }
       return { title: "Change the plan", buttons: [{ label: "WHAT COULD WE CHANGE?", prompt: "What could we change so it works for everyone?", primary: true }, back] };
     }
@@ -178,6 +178,35 @@ class HuddleView {
       return { title: "Book with each seller", buttons: [{ label: "BOOK EVERYTHING →", prompt: "Book everything for us.", primary: true }, { label: "ADD THE GROUP PHOTO", go: "photo" }] };
     }
     return { title: "Add the group photo", buttons: [{ label: "← BACK TO THE TRIP", go: this.reached(page) }] };
+  }
+
+  /** How many times Huddle carries a stalled round on by itself. */
+  static AUTO_TRIES = 3;
+
+  /**
+   * After a turn that asked the sellers, carry the round on by itself when it stopped
+   * before the rules settled it, as a free AI key's per-minute limit can make it. Each
+   * new message gets its own time, and asks only the sellers still missing.
+   *
+   * :param page: App.page.
+   */
+  turnEnded(page) {
+    const watch = this.watch;
+    if (!watch) {
+      return;
+    }
+    const round = page.current();
+    const settled = round && round.verdict && (round !== watch.round || round.verdict !== watch.verdict) && round.verdict.status !== "waiting";
+    const started = page.rounds.length > watch.rounds || (round && round === watch.round);
+    if (settled || !started || this.daily || watch.tries >= HuddleView.AUTO_TRIES) {
+      this.watch = settled ? null : watch;
+      return;
+    }
+    const missing = Object.keys(round.requests).filter((kind) => !round.offers[kind]).length;
+    this.continuePrompt = round.verdict?.status === "over_budget" && round.verdict === watch.verdict
+      ? "Go ahead and send the bids to the sellers that haven't answered, then settle."
+      : missing ? "Ask the sellers that haven't answered, then settle." : "Settle the round with the offers we have.";
+    this.continueAt = Date.now() + (this.limited ? 20000 : 4000);
   }
 
   /**
@@ -197,6 +226,9 @@ class HuddleView {
    * :return: The text.
    */
   agentLine(busy) {
+    if (!busy && this.continueAt) {
+      return `Your provider asked for a pause. Huddle carries on by itself in ${Math.max(1, Math.round((this.continueAt - Date.now()) / 1000))} s.`;
+    }
     if (this.waiting && this.waiting.until > Date.now()) {
       return `Your provider asked for a pause. Carrying on in ${Math.max(1, Math.round((this.waiting.until - Date.now()) / 1000))} s.`;
     }
@@ -275,6 +307,9 @@ class HuddleView {
       button.addEventListener("click", () => {
         if (action.prompt) {
           this.planning = true;
+          this.continueAt = null;
+          const round = page.current();
+          this.watch = action.sellers ? { rounds: page.rounds.length, round: round, verdict: round?.verdict || null, tries: action.retry ? (this.watch?.tries || 0) : 0 } : null;
           HuddleView.send(action.prompt);
           this.renderFlow(page);
         } else {
@@ -303,8 +338,12 @@ class HuddleView {
     if (stalled) {
       const answered = Object.keys(round.offers).length;
       title = answered ? `${answered} OF ${Object.keys(round.requests).length} ANSWERED.` : "THE SELLERS DIDN'T ANSWER.";
-      body = this.limited
-        ? "Your AI key hit its provider's rate limit, so the round ran out of time. Huddle kept every answer that arrived: wait a minute and ask the rest, or use a key with higher limits."
+      body = this.daily
+        ? "Your AI key's daily allowance is used up, so the provider stopped answering. Try again tomorrow, or use another key."
+        : this.continueAt
+        ? `Your AI provider asked Huddle to slow down, so it kept the answers that arrived and carries on by itself in ${Math.max(1, Math.round((this.continueAt - Date.now()) / 1000))} s.`
+        : this.limited
+        ? "Your AI key hit its provider's rate limit, so the round ran out of time. Huddle kept every answer that arrived: ask the rest when you're ready."
         : `The round stopped before every seller answered. ${HuddleView.clip(this.lastReply() || "", 160)}`.trim();
     } else if (verdict?.status === "unavailable") {
       title = `${Dates.short(round.trip.start).split(" ")[0].toUpperCase()}'S A NO-GO.`;
@@ -537,7 +576,50 @@ class HuddleView {
    * :param key: The key.
    * :param note: Where to say what went wrong.
    */
-  static connect(key, note) {
+  /**
+   * Each provider's small, cheap model, best first. Huddle's agents only follow steps and
+   * call tools, and small models answer faster and stay further inside free limits. A
+   * model is used only when the provider's own model list has it.
+   */
+  static SMALL_MODELS = {
+    "https://api.groq.com/openai/v1": ["openai/gpt-oss-20b"],
+    "https://generativelanguage.googleapis.com/v1beta/openai": ["models/gemini-3.5-flash-lite", "models/gemini-3.1-flash-lite", "models/gemini-2.5-flash-lite"],
+  };
+
+  /**
+   * The small model to use with a key, from its provider's model list.
+   *
+   * :param router: The provider's address.
+   * :param key: The visitor's key, sent only to that provider.
+   * :return: The model, or "" to keep the runtime's choice.
+   */
+  static async smallModel(router, key) {
+    const wanted = HuddleView.SMALL_MODELS[router.replace(/\/$/, "")];
+    if (!wanted) {
+      return "";
+    }
+    try {
+      const response = await fetch(`${router.replace(/\/$/, "")}/models`, { cache: "no-store", headers: { Authorization: `Bearer ${key}` } });
+      if (!response.ok) {
+        return "";
+      }
+      const body = await response.json();
+      const ids = (body?.data || []).map((item) => String(item?.id || "").replace(/^models\//, ""));
+      return wanted.find((model) => ids.includes(model.replace(/^models\//, ""))) || "";
+    } catch {
+      return "";
+    }
+  }
+
+  /**
+   * Put a key in the runtime's own settings form and save it, as a visitor would there.
+   * The runtime recognises the provider from the key, Huddle picks that provider's small
+   * model when it has one, and the runtime saves and reloads the page.
+   *
+   * :param key: The key.
+   * :param note: Where to say what went wrong.
+   */
+  static async connect(key, note) {
     const field = document.querySelector("#ns-key");
     const say = (text) => {
       note.textContent = text;
@@ -551,7 +633,7 @@ class HuddleView {
       say("The agent's settings haven't loaded. Reload the page and try again.");
       return;
     }
-    say("");
+    say("Connecting…");
     try {
       sessionStorage.setItem("huddle-go-app", "1");
     } catch {
@@ -562,15 +644,19 @@ class HuddleView {
     }
     field.value = key;
     field.dispatchEvent(new Event("input", { bubbles: true }));
+    const model = await HuddleView.smallModel(document.querySelector("#ns-router")?.value || "", key);
+    const modelField = document.querySelector("#ns-model");
+    if (model && modelField) {
+      modelField.value = model;
+      modelField.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    document.querySelector("#ns-apply")?.click();
+    // A key the runtime doesn't recognise needs a provider URL and a model: those
+    // fields are now open in the agent console's settings.
     setTimeout(() => {
-      document.querySelector("#ns-apply")?.click();
-      // A key the runtime doesn't recognise needs a provider URL and a model: those
-      // fields are now open in the agent console's settings.
-      setTimeout(() => {
-        say("This key needs a provider address and a model: finish in the AI model settings in the agent console, then press Save and start.");
-        document.querySelector("#agent-app .ns-settings")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 2500);
-    }, 150);
+      say("This key needs a provider address and a model: finish in the AI model settings in the agent console, then press Save and start.");
+      document.querySelector("#agent-app .ns-settings")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 4000);
   }
 
   /**
@@ -1039,9 +1125,18 @@ if (typeof document !== "undefined") {
       view.turnStarted = Date.now();
       view.limited = 0;
     }
+    if (!busy && view.turnStarted) {
+      view.turnEnded(App.page);
+    }
     if (!busy) {
       view.planning = false;
       view.turnStarted = null;
+    }
+    if (!busy && view.continueAt && Date.now() >= view.continueAt) {
+      view.continueAt = null;
+      view.watch.tries += 1;
+      view.planning = true;
+      HuddleView.send(view.continuePrompt);
     }
     view.renderFlow(App.page);
   }, 600);
@@ -1078,6 +1173,9 @@ if (typeof document !== "undefined") {
   window.addEventListener("huddle:ratelimit", (event) => {
     view.waiting = { host: event.detail.host, until: Date.now() + event.detail.seconds * 1000 };
     view.limited = (view.limited || 0) + 1;
+  });
+  window.addEventListener("huddle:ratelimit-daily", () => {
+    view.daily = true;
   });
   window.addEventListener("huddle:ratelimit-done", () => {
     view.waiting = null;

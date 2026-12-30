@@ -61,6 +61,46 @@ export class RateLimit {
   }
 
   /**
+   * Seconds between the starts of two model requests to a host. Groq's plans allow 10
+   * requests a minute, so Huddle's agents, which call in parallel, queue there. Any other
+   * host goes one at a time with this gap only after it has answered HTTP 429.
+   */
+  static GAPS = { "api.groq.com": 6.5 };
+  static AFTER_LIMIT_GAP = 3;
+
+  /**
+   * Wait for this host's turn, so parallel agents don't trip a provider's per-minute limit.
+   *
+   * :param state: The page's per-host queue state.
+   * :param host: The host.
+   * :param signal: Stops the wait when the request is cancelled.
+   * :return: A function to call once the request has its answer.
+   */
+  static async turn(state, host, signal) {
+    const queue = state[host] || (state[host] = { gap: RateLimit.GAPS[host] || 0, last: 0, tail: Promise.resolve() });
+    if (!queue.gap) {
+      return () => {};
+    }
+    let release;
+    const previous = queue.tail;
+    queue.tail = new Promise((resolve) => {
+      release = resolve;
+    });
+    await previous;
+    const wait = queue.last + queue.gap * 1000 - Date.now();
+    if (wait > 0) {
+      try {
+        await RateLimit.sleep(wait / 1000, signal);
+      } catch (error) {
+        release();
+        throw error;
+      }
+    }
+    queue.last = Date.now();
+    return release;
+  }
+
+  /**
    * Ask a provider for less hidden reasoning where it lets the page choose. Groq's
    * gpt-oss models think at medium effort unless told otherwise, and those thinking
    * tokens count against a free key's tokens per minute. Huddle's agents only follow
@@ -107,6 +147,7 @@ export class RateLimit {
     }
     scope.__huddleRateLimit = true;
     const realFetch = scope.fetch.bind(scope);
+    const queues = {};
     scope.fetch = async (input, init) => {
       let url;
       try {
@@ -119,10 +160,18 @@ export class RateLimit {
       }
       init = { ...init, body: RateLimit.tune(url.host, init.body) };
       for (let attempt = 1; ; attempt += 1) {
-        const response = await realFetch(input, init);
+        const release = await RateLimit.turn(queues, url.host, init.signal);
+        let response;
+        try {
+          response = await realFetch(input, init);
+        } finally {
+          release();
+        }
         if (response.status !== 429 || attempt >= RateLimit.ATTEMPTS) {
           return response;
         }
+        const queue = queues[url.host] || (queues[url.host] = { gap: 0, last: 0, tail: Promise.resolve() });
+        queue.gap = Math.max(queue.gap, RateLimit.AFTER_LIMIT_GAP);
         const text = await response.clone().text().catch(() => "");
         if (RateLimit.isDaily(text)) {
           scope.dispatchEvent?.(new CustomEvent("huddle:ratelimit-daily", { detail: { host: url.host } }));
