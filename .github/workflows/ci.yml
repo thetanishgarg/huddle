@@ -43,6 +43,10 @@ jobs:
           done
       - run: npm install --no-save playwright-core@1.49.1
       - run: node tests/e2e/run.mjs --chrome "$(which google-chrome)"
+      - name: The whole flow with a Google AI Studio key (scripted answers)
+        run: node tests/e2e/run.mjs --chrome "$(which google-chrome)" --provider google
+      - name: The whole flow with a Groq key (scripted answers, Groq's request spacing)
+        run: node tests/e2e/run.mjs --chrome "$(which google-chrome)" --provider groq
       - uses: actions/upload-artifact@v4
         if: always()
         with:

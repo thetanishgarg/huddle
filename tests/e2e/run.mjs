@@ -26,9 +26,9 @@ import { startFakeLlm } from "./fake-llm.mjs";
 import { ScriptedModel } from "./scripted-model.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const SHOTS = path.join(ROOT, "test-results");
 const BUDGETS = ["7500", "6000", "6800", "9000"];
 const args = process.argv.slice(2);
+const SHOTS = path.join(ROOT, "test-results", args.includes("--provider") ? `provider-${args[args.indexOf("--provider") + 1]}` : "");
 const chromePath = args.includes("--chrome") ? args[args.indexOf("--chrome") + 1] : process.env.CHROME;
 const LIVE = args.includes("--base");
 const HUDDLE = LIVE ? new URL(args[args.indexOf("--base") + 1]).href : "http://127.0.0.1:8080/";
@@ -44,7 +44,17 @@ const CROSS_ORIGIN = SELLERS.every((seller) => new URL(seller).origin !== new UR
 // Locally the scripted model is a provider on 127.0.0.1. A live https page can't reach
 // that, so the live run answers the same requests inside the browser instead.
 const ROUTER = LIVE ? "https://scripted-model.test/v1" : "http://127.0.0.1:9099/v1";
-const { server, model } = LIVE ? { server: null, model: new ScriptedModel() } : startFakeLlm(9099);
+// --provider google or --provider groq runs the visitor's path with that provider's key:
+// the key goes in Huddle's own key box, and the provider's address answers with the
+// scripted model, so the run checks Huddle's model choice, its key check and a refused
+// key's message for that provider. No real provider is contacted.
+const PROVIDERS = {
+  google: { host: "https://generativelanguage.googleapis.com/**", key: "AIzaHuddleScriptedTestKey0001", refused: "AIzaHuddleRefusedTestKey0002", models: ["models/gemini-3.8-flash", "models/gemini-3.5-flash-lite"], small: "models/gemini-3.5-flash-lite", name: "Google" },
+  groq: { host: "https://api.groq.com/**", key: "gsk_HuddleScriptedTestKey0001", refused: "gsk_HuddleRefusedTestKey0002", models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"], small: "openai/gpt-oss-20b", name: "Groq" },
+};
+const PROVIDER = args.includes("--provider") ? PROVIDERS[args[args.indexOf("--provider") + 1]] : null;
+const { server, model } = LIVE || PROVIDER ? { server: null, model: new ScriptedModel() } : startFakeLlm(9099);
+const usedModels = new Set();
 await mkdir(SHOTS, { recursive: true });
 const browser = await chromium.launch({ headless: !args.includes("--headed"), ...(chromePath ? { executablePath: chromePath } : { channel: "chrome" }) });
 const context = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
@@ -60,6 +70,32 @@ if (LIVE) {
       const raw = request.postData() || "{}";
       model.requests.push(raw);
       await route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "text/event-stream" }, body: ScriptedModel.stream(model.reply(JSON.parse(raw))) });
+    }
+  });
+}
+if (PROVIDER) {
+  await context.route(PROVIDER.host, async (route) => {
+    const request = route.request();
+    const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
+    const refused = (request.headers().authorization || "").includes(PROVIDER.refused);
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: cors });
+    } else if (refused) {
+      await route.fulfill({ status: 403, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify({ error: { code: 403, message: "Method doesn't allow unregistered callers. Please use an API key.", status: "PERMISSION_DENIED" } }) });
+    } else if (request.url().endsWith("/models")) {
+      await route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify({ data: PROVIDER.models.map((id) => ({ id })) }) });
+    } else if (request.url().endsWith("/chat/completions")) {
+      const raw = request.postData() || "{}";
+      const body = JSON.parse(raw);
+      usedModels.add(body.model);
+      if (JSON.stringify(body.messages).includes("Reply with the word OK.")) {
+        await route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify({ choices: [{ message: { role: "assistant", content: "OK" } }] }) });
+        return;
+      }
+      model.requests.push(raw);
+      await route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "text/event-stream" }, body: ScriptedModel.stream(model.reply(body)) });
+    } else {
+      await route.fulfill({ status: 404, headers: cors, body: "" });
     }
   });
 }
@@ -193,17 +229,30 @@ try {
   await fits("key");
   await page.locator("#app").screenshot({ path: path.join(SHOTS, "01a-key.png") });
 
-  // Point the assistant at the scripted model, as a visitor would set their provider.
-  await page.locator("details.ns-settings").evaluate((details) => {
-    details.open = true;
-  });
-  await page.locator("details.ns-settings-advanced").evaluate((details) => {
-    details.open = true;
-  });
-  await page.fill("#ns-router", ROUTER);
-  await page.fill("#ns-model", ScriptedModel.MODEL);
-  await page.fill("#ns-key", "test-key-not-real");
-  await page.click("#ns-apply");
+  if (PROVIDER) {
+    // A key the provider refuses stays on the key step, with the provider's reason.
+    await page.fill("#quick-key", PROVIDER.refused);
+    await page.click("#key-form button[type='submit']");
+    await page.waitForFunction((name) => (document.querySelector("#key-error")?.textContent || "").startsWith(`${name} refused this key (403)`), PROVIDER.name, { timeout: 30000 });
+    assert.ok(await page.locator(".screen-key").isVisible(), "a refused key stays on the key step");
+    await page.locator("#app").screenshot({ path: path.join(SHOTS, "01b-key-refused.png") });
+    // A working key connects with the provider's small model, and the page reloads.
+    await page.fill("#quick-key", PROVIDER.key);
+    await Promise.all([page.waitForNavigation({ timeout: 30000 }), page.click("#key-form button[type='submit']")]);
+    await page.waitForSelector("#friends .friend", { state: "attached" });
+  } else {
+    // Point the assistant at the scripted model, as a visitor would set their provider.
+    await page.locator("details.ns-settings").evaluate((details) => {
+      details.open = true;
+    });
+    await page.locator("details.ns-settings-advanced").evaluate((details) => {
+      details.open = true;
+    });
+    await page.fill("#ns-router", ROUTER);
+    await page.fill("#ns-model", ScriptedModel.MODEL);
+    await page.fill("#ns-key", "test-key-not-real");
+    await page.click("#ns-apply");
+  }
   await page.waitForFunction(() => !document.querySelector(".ns-llmbadge.error"), null, { timeout: 15000 });
   await page.waitForTimeout(1000);
   assert.equal(sellerContacts.length, 0, "no seller site is contacted before the visitor allows it");
@@ -383,11 +432,14 @@ try {
     }
   }
   assert.ok(model.requests.length > 10, "the scripted model answered the turns");
-  if (!LIVE) {
+  if (!LIVE && !PROVIDER) {
     assert.equal(model.limited, 1, "the scripted provider turned one request away with 429");
   }
+  if (PROVIDER) {
+    assert.deepEqual([...usedModels], [PROVIDER.small], `every request used ${PROVIDER.name}'s small model`);
+  }
   const sellerRuns = model.requests.filter((raw) => !raw.includes("planner on the Huddle website")).length;
-  console.log(`E2E PASS on ${HUDDLE}: ${model.requests.length} model requests (${sellerRuns} by seller desks), ${allowed} consents, 3 bookings.`);
+  console.log(`E2E PASS on ${HUDDLE}${PROVIDER ? ` with a ${PROVIDER.name} key` : ""}: ${model.requests.length} model requests (${sellerRuns} by seller desks), ${allowed} consents, 3 bookings.`);
   // How big each model request is, to keep a round within a free key's limits.
   const sizes = model.requests.map((raw) => {
     let body = {};
