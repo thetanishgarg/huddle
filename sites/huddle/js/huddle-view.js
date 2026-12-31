@@ -4,6 +4,7 @@
 import { App, SELLERS } from "./huddle-page.js";
 import { Arbiter } from "./arbiter.js";
 import { Dates } from "./shared/dates.js";
+import { RateLimit } from "./shared/rate-limit.js";
 
 /** Plain words and a tone for each offer status. */
 const STATUS = {
@@ -155,6 +156,10 @@ class HuddleView {
       if (busy) {
         return { title: "Huddle is negotiating", buttons: [back] };
       }
+      if (!round) {
+        const retry = { label: "TRY AGAIN →", prompt: "Plan our Lantern Isle weekend, this Friday to Sunday.", primary: true, sellers: true };
+        return { title: "Plan the weekend", buttons: this.providerError ? [{ label: "CHANGE THE KEY", go: "key", primary: true }, { ...retry, primary: false }] : [retry, back] };
+      }
       if (!verdict) {
         const missing = Object.keys(round.requests).filter((kind) => !round.offers[kind]).length;
         const label = !missing ? "SETTLE THE ROUND →" : missing === Object.keys(round.requests).length ? "ASK THE SELLERS AGAIN →" : `ASK THE ${missing} MISSING →`;
@@ -229,6 +234,9 @@ class HuddleView {
    * :return: The text.
    */
   agentLine(busy) {
+    if (!busy && this.providerError) {
+      return `${HuddleView.providerName(this.providerError.host)} refused the request (${this.providerError.status}): ${HuddleView.clip(this.providerError.message || "no reason given", 110)}`;
+    }
     if (!busy && this.continueAt) {
       return `Your provider asked for a pause. Huddle carries on by itself in ${Math.max(1, Math.round((this.continueAt - Date.now()) / 1000))} s.`;
     }
@@ -338,7 +346,12 @@ class HuddleView {
     let title = "ASKING THE SELLERS…";
     let body = "Huddle's agent is on the ferry's, the guesthouse's and the scooter rental's own websites.";
     const stalled = round && !verdict && !busy;
-    if (stalled) {
+    if (!round && !busy) {
+      title = this.providerError ? "YOUR AI KEY WAS REFUSED." : "LET'S TRY THAT AGAIN.";
+      body = this.providerError
+        ? `${HuddleView.providerName(this.providerError.host)} answered ${this.providerError.status}: ${this.providerError.message || "no reason given"}. Check the key, or connect another one.`
+        : "The agent stopped before it asked the sellers. Try again.";
+    } else if (stalled) {
       const answered = Object.keys(round.offers).length;
       title = answered ? `${answered} OF ${Object.keys(round.requests).length} ANSWERED.` : "THE SELLERS DIDN'T ANSWER.";
       body = this.daily
@@ -593,6 +606,41 @@ class HuddleView {
   };
 
   /**
+   * A provider's name from its host, for messages.
+   *
+   * :param host: The host.
+   * :return: The name.
+   */
+  static providerName(host) {
+    return { "generativelanguage.googleapis.com": "Google", "api.groq.com": "Groq", "api.openai.com": "OpenAI", "api.anthropic.com": "Anthropic", "openrouter.ai": "OpenRouter" }[host] || host || "Your AI provider";
+  }
+
+  /**
+   * Send one tiny request with a key and model, to see whether the provider takes them.
+   * A per-minute limit still means the key works.
+   *
+   * :param router: The provider's address.
+   * :param key: The visitor's key, sent only to that provider.
+   * :param model: The model.
+   * :return: {ok} or {ok: false, status, message}.
+   */
+  static async probe(router, key, model) {
+    try {
+      const response = await fetch(`${router.replace(/\/$/, "")}/chat/completions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({ model: model, messages: [{ role: "user", content: "Reply with the word OK." }], max_tokens: 5 }),
+      });
+      if (response.ok || response.status === 429) {
+        return { ok: true };
+      }
+      return { ok: false, status: response.status, message: RateLimit.errorText(await response.text().catch(() => "")) };
+    } catch (error) {
+      return { ok: false, status: 0, message: error.message };
+    }
+  }
+
+  /**
    * The small model to use with a key, from its provider's model list.
    *
    * :param router: The provider's address.
@@ -650,11 +698,36 @@ class HuddleView {
     }
     field.value = key;
     field.dispatchEvent(new Event("input", { bubbles: true }));
-    const model = await HuddleView.smallModel(document.querySelector("#ns-router")?.value || "", key);
+    const router = document.querySelector("#ns-router")?.value || "";
     const modelField = document.querySelector("#ns-model");
-    if (model && modelField) {
-      modelField.value = model;
-      modelField.dispatchEvent(new Event("input", { bubbles: true }));
+    const small = await HuddleView.smallModel(router, key);
+    // Check the key with the small model first, then with the provider's default, so a
+    // key that a model refuses still connects, and a refused key says why here.
+    const named = [small, modelField?.value || ""].filter(Boolean);
+    const candidates = [...new Set(named.flatMap((model) => (model.startsWith("models/") ? [model, model.slice(7)] : [model])))];
+    let refusal = null;
+    for (const model of /^https:/.test(router) ? candidates : []) {
+      const checked = await HuddleView.probe(router, key, model);
+      if (checked.ok) {
+        refusal = null;
+        if (modelField && modelField.value !== model) {
+          modelField.value = model;
+          modelField.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        break;
+      }
+      refusal = refusal || checked;
+    }
+    if (refusal) {
+      const host = (() => {
+        try {
+          return new URL(router).host;
+        } catch {
+          return "";
+        }
+      })();
+      say(`${HuddleView.providerName(host)} refused this key${refusal.status ? ` (${refusal.status})` : ""}: ${refusal.message || "no reason given"}`);
+      return;
     }
     document.querySelector("#ns-apply")?.click();
     // A key the runtime doesn't recognise needs a provider URL and a model: those
@@ -1179,6 +1252,12 @@ if (typeof document !== "undefined") {
   window.addEventListener("huddle:ratelimit", (event) => {
     view.waiting = { host: event.detail.host, until: Date.now() + event.detail.seconds * 1000 };
     view.limited = (view.limited || 0) + 1;
+  });
+  window.addEventListener("huddle:provider-error", (event) => {
+    view.providerError = event.detail;
+  });
+  window.addEventListener("huddle:provider-ok", () => {
+    view.providerError = null;
   });
   window.addEventListener("huddle:ratelimit-daily", () => {
     view.daily = true;

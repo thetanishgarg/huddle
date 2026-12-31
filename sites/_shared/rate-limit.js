@@ -127,6 +127,25 @@ export class RateLimit {
   }
 
   /**
+   * The provider's own words from an error reply, short enough to show.
+   *
+   * :param text: The response body.
+   * :return: The message, or "".
+   */
+  static errorText(text) {
+    let message = text;
+    try {
+      const body = JSON.parse(text);
+      const error = Array.isArray(body) ? body[0]?.error : body?.error;
+      message = error?.message || body?.message || text;
+    } catch {
+      // Not JSON: use the text as it is.
+    }
+    // Never show a key that a provider repeats back.
+    return String(message || "").replace(/(gsk_|AIza|AQ\.|sk-|otk_)[A-Za-z0-9._-]{6,}/g, "[key]").replace(/\s+/g, " ").trim().slice(0, 240);
+  }
+
+  /**
    * True when a 429 says a daily allowance is used up, which waiting a minute won't fix.
    *
    * :param text: The response body.
@@ -166,6 +185,12 @@ export class RateLimit {
           response = await realFetch(input, init);
         } finally {
           release();
+        }
+        if (response.ok) {
+          scope.dispatchEvent?.(new CustomEvent("huddle:provider-ok", { detail: { host: url.host } }));
+        } else if (response.status !== 429) {
+          const text = await response.clone().text().catch(() => "");
+          scope.dispatchEvent?.(new CustomEvent("huddle:provider-error", { detail: { host: url.host, status: response.status, message: RateLimit.errorText(text) } }));
         }
         if (response.status !== 429 || attempt >= RateLimit.ATTEMPTS) {
           return response;
