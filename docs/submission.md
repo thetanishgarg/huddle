@@ -49,7 +49,7 @@ Huddle plans one trip for a group of friends without anyone saying their budget 
 - **Photo:** after the trip, drop in the group photo and Huddle makes a postcard.
 
 A live privacy ledger lists every message the page sends to an AI and checks each one for
-the sealed budgets as you watch. In every run so far, zero held a budget.
+the sealed budgets as you watch. In our test runs, zero held a budget.
 
 ## How we built it
 Four independent agentic websites built with the challenge's agentify-website skill and
