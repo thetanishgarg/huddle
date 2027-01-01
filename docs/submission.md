@@ -13,66 +13,81 @@ Devpost lets you edit until then, so submit a day early and keep improving.
 | Screenshots | The `screenshots` branch: CI saves a fresh set from every push to main |
 | Keep the site live | January 11 to at least January 18, 2027 |
 
-## Devpost description (draft)
+## Devpost project page (draft)
 
-**Four friends, three websites, one booking, and nobody revealed their budget.**
+**Project name:** Huddle
 
-Huddle is an open agentic website for group decisions. Each friend seals a private brief
-with their dates, budget and must-haves. Huddle's agent asks three independent agentic
-websites, a ferry, a guesthouse and a scooter rental, for offers. A deterministic
-arbiter, plain JavaScript and not an AI model, checks every offer against every brief,
-bids when someone is over budget, and settles a deal that fits everyone. Each friend
-approves their own share, and each seller books on its own site.
+**Elevator pitch (under 200 characters):** Group trips without the money talk. Each friend
+seals their budget, Huddle's agent haggles with three seller sites, and fixed rules pick a
+deal that fits everyone.
 
-**Try it in 3 steps**
+**Built with:** javascript, html, css, web-crypto, agentify-website runtime, github-pages,
+github-actions, playwright, groq, gemini
 
-1. Open https://thetanishgarg.github.io/huddle/, open *AI model settings* in the chat,
-   paste your own key (Groq, OpenAI, Google AI Studio, Anthropic, OpenRouter or Otari are
-   recognised) and press *Save and start*.
-2. Press *Plan our weekend*, then *Try the suggested dates*, then *Send the bids*.
-3. Press *Lock the deal* (every friend ticks their share), then *Book everything* and
-   confirm each seller's booking in its own window.
+**Try it out:** https://thetanishgarg.github.io/huddle/ and
+https://github.com/thetanishgarg/huddle
 
-**What makes it real.** Start your own Huddle and share one invite link in your group
-chat: each friend fills in their brief on their own phone, where it is encrypted to the
-group's key before it leaves. A live privacy ledger lists every message the page sends
-to an AI and checks each one for the sealed budgets as you watch: 0 held one. A live wire
-shows the exact request each seller got and the offer code it sent back.
+### About the project
 
-**How it works** (diagram in the README): the planner agent only carries text between
-tools. Huddle's `website_plan_round` writes the exact request for each seller; each
-seller's own agent quotes or answers a bid by its own rules and replies with a HUD1 offer
-code that carries every term and fails if a character changes; `website_settle_trip`
-reads the codes, checks them against the sealed briefs and returns the verdict.
+## Inspiration
+Every group trip stalls at the same message: "bhai, budget kitna hai?" Nobody wants to be
+the one who can spend the least, so the plan drags on or someone quietly overspends. We
+wanted agents to do the awkward part: negotiate with businesses for the whole group while
+every friend's limit stays private.
 
-**Technological implementation.** Four independent agentic sites, each with its own
-manifest, network, runtime, action bridge and discovery files, built with the challenge's
-agentify-website skill and runtime. Huddle calls the sellers as peers listed in its
-network and `allowed_peers`. Reads are shared publicly; the booking write is shared only
-with Huddle and runs in the seller's own window. Locking and booking are irreversible
-actions that ask first. Huddle is callable too: another site can pass a group's briefs as
-private context (`sly_data`), and no model on either side sees the budgets. CI runs the
-official conformance check on all four live sites (PASS) and plays the whole flow in
-Chrome after every deploy.
+## What it does
+Huddle plans one trip for a group of friends without anyone saying their budget out loud.
+- **Key:** you paste your own AI key. Huddle checks it and picks the provider's small model.
+- **Crew:** each friend seals a brief (dates, budget, must-haves) on their own phone from an
+  invite link. It is encrypted to the group's key before it leaves the phone.
+- **Plan:** Huddle's agent asks three independent agentic websites, a ferry, a guesthouse
+  and a scooter rental, for offers. Each seller's own agent answers by its own rules with a
+  signed offer code.
+- **Deal:** a deterministic arbiter, plain JavaScript and not an AI, checks every offer
+  against every sealed brief, bids when someone is over budget, and splits the total.
+- **Book:** each friend approves their own share, then each seller books in its own window.
+- **Photo:** after the trip, drop in the group photo and Huddle makes a postcard.
 
-**Design.** One page explains itself in ten seconds: headline, diagram, three steps, then
-the group, the negotiation board and the chat side by side. Prompt buttons for every
-step, so nobody faces a blank chat box. The board shows each seller's status, bid,
-counter-offer and who fits, with ticks and crosses and no amounts.
+A live privacy ledger lists every message the page sends to an AI and checks each one for
+the sealed budgets as you watch. In every run so far, zero held a budget.
 
-**Potential impact.** Group trips, team offsites, shared gifts and flat moves stall
-because people won't say their budget in the group chat. Huddle shows what the agentic
-web makes possible: personal limits stay private, businesses keep their prices and rules
-on their own sites, and a transparent rule settles the deal. A small seller kit makes any
-business's site Huddle-ready.
+## How we built it
+Four independent agentic websites built with the challenge's agentify-website skill and
+runtime, each with its own agent network, manifest, site actions, action bridge and
+discovery files. Huddle lists the three sellers as partner networks and `allowed_peers`.
+Its planner agent only carries text between tools: `website_plan_round` writes each
+seller's request, each seller's agent quotes or answers a bid and returns a HUD1 offer code
+that holds every term and fails if one character changes, and `website_settle_trip` runs
+the arbiter. Sealed briefs use ECDH P-256, HKDF and AES-GCM in the browser. GitHub Actions
+runs the official conformance check on all four live sites and plays the whole trip in
+Chrome, with a Google key path and a Groq key path, on a large screen, a laptop and a phone,
+after every push.
 
-**Quality of the idea.** Multi-party (four buyers, three sellers), negotiation beyond
-price (dates, rooms and vehicles), and privacy by construction rather than by promise.
+## Challenges we ran into
+Free AI keys. One round first sent about 30,000 tokens, while a free Groq key allows 8,000 a
+minute and the runtime gives each message 90 seconds. We cut what each round sends by about
+40%, queue requests to stay under the provider's per-minute limit, keep each seller's offer
+the moment it arrives, and carry a stalled round on by itself, asking only the sellers
+still missing.
 
-**Honest limits.** The sellers are fictional demo businesses on static hosting: bookings
-stay in your browser and nothing is charged. On GitHub Pages all four sites share one
-address, so the runtime skips the consent card between them; run the sites locally on
-separate ports to see a consent card before each seller.
+## Accomplishments that we're proud of
+Privacy by construction, not by promise: no AI model, on Huddle or on a seller, ever sees a
+budget, and the ledger proves it live. Multi-party negotiation (four buyers, three sellers)
+over dates, rooms, vehicles and price, settled by a rule anyone can read.
+
+## What we learned
+Agents are best at carrying requests between sites; decisions about money belong to plain,
+auditable code. And an agentic site has to be designed for free-tier limits to be usable.
+
+## What's next for Huddle
+A seller kit so any real ferry, stay or rental site can become Huddle-ready, and more
+group decisions beyond trips: team offsites, shared gifts and flat moves.
+
+### Honest limits
+The sellers are fictional demo businesses on static hosting: bookings stay in your browser
+and nothing is charged. On GitHub Pages all four sites share one address, so the runtime
+skips the consent card between them; run the sites locally on separate ports to see a
+consent card before each seller.
 
 ## Video script (under 2 minutes)
 
