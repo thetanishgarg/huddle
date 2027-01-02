@@ -1253,11 +1253,17 @@ if (typeof document !== "undefined") {
     view.waiting = { host: event.detail.host, until: Date.now() + event.detail.seconds * 1000 };
     view.limited = (view.limited || 0) + 1;
   });
+  // The refusal's reason is read after the runtime has already ended the turn, so draw
+  // the screen again when it arrives; otherwise a refused key reads as "try again".
   window.addEventListener("huddle:provider-error", (event) => {
     view.providerError = event.detail;
+    view.render(App.page);
   });
   window.addEventListener("huddle:provider-ok", () => {
-    view.providerError = null;
+    if (view.providerError) {
+      view.providerError = null;
+      view.render(App.page);
+    }
   });
   window.addEventListener("huddle:ratelimit-daily", () => {
     view.daily = true;

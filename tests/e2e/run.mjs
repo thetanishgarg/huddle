@@ -92,6 +92,12 @@ if (PROVIDER) {
         await route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify({ choices: [{ message: { role: "assistant", content: "OK" } }] }) });
         return;
       }
+      if (model.refuseOnce) {
+        // A key that worked at the key step can still be refused mid-trip.
+        model.refuseOnce = false;
+        await route.fulfill({ status: 403, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify({ error: { code: 403, message: "The free tier is not available for this project.", status: "PERMISSION_DENIED" } }) });
+        return;
+      }
       model.requests.push(raw);
       await route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "text/event-stream" }, body: ScriptedModel.stream(model.reply(body)) });
     } else {
@@ -268,6 +274,15 @@ try {
   assert.ok(await page.locator(".screen-crew").isVisible(), "after the key, the crew comes next");
   await fits("crew");
   await page.locator("#app").screenshot({ path: path.join(SHOTS, "01c-crew.png") });
+  if (PROVIDER) {
+    // A refusal mid-trip says the key was refused, with the provider's reason, not "try again".
+    model.refuseOnce = true;
+    await page.click("#next-action button >> nth=0");
+    await page.waitForFunction(() => document.querySelector("#deck-title")?.textContent === "YOUR AI KEY WAS REFUSED.", null, { timeout: 30000 });
+    assert.match(await page.locator("#deck-body").innerText(), /free tier is not available/);
+    assert.match(await page.locator("#next-action").innerText(), /CHANGE THE KEY/);
+    await page.locator("#app").screenshot({ path: path.join(SHOTS, "01d-refused-mid-trip.png") });
+  }
   const first = await say("Plan our Lantern Isle weekend, this Friday to Sunday.");
   assert.match(first, /Lantern Ferry/);
   assert.match(first, /Sat/);
