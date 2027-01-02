@@ -113,9 +113,19 @@ class HuddleView {
    * :param page: App.page.
    * :return: One of STEPS.
    */
+  /**
+   * True when the provider refused the key before any offer came back.
+   *
+   * :param page: App.page.
+   * :return: True or false.
+   */
+  keyRefused(page) {
+    return !!this.providerError && [401, 403].includes(this.providerError.status) && !page.rounds.length;
+  }
+
   reached(page) {
     const assistant = this.assistant || {};
-    if (!assistant.ready || assistant.needsKey) {
+    if (!assistant.ready || assistant.needsKey || this.keyRefused(page)) {
       return "key";
     }
     if (page.deal) {
@@ -206,7 +216,9 @@ class HuddleView {
     const round = page.current();
     const settled = round && round.verdict && (round !== watch.round || round.verdict !== watch.verdict) && round.verdict.status !== "waiting";
     const started = page.rounds.length > watch.rounds || (round && round === watch.round);
-    if (settled || !started || this.daily || watch.tries >= HuddleView.AUTO_TRIES) {
+    // A refused key or request won't get better by asking again, so don't.
+    const refused = this.providerError && this.providerError.status < 500;
+    if (settled || !started || this.daily || refused || watch.tries >= HuddleView.AUTO_TRIES) {
       this.watch = settled ? null : watch;
       return;
     }
@@ -1257,6 +1269,13 @@ if (typeof document !== "undefined") {
   // the screen again when it arrives; otherwise a refused key reads as "try again".
   window.addEventListener("huddle:provider-error", (event) => {
     view.providerError = event.detail;
+    if (view.keyRefused(App.page)) {
+      // A key that stopped working before any offer came back goes back to the key step.
+      const { host, status, message } = event.detail;
+      document.querySelector("#key-error").textContent = `${HuddleView.providerName(host)} refused this key (${status}): ${message || "no reason given"}`;
+      view.viewing = null;
+      view.planning = false;
+    }
     view.render(App.page);
   });
   window.addEventListener("huddle:provider-ok", () => {

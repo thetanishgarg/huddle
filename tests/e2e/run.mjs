@@ -275,13 +275,17 @@ try {
   await fits("crew");
   await page.locator("#app").screenshot({ path: path.join(SHOTS, "01c-crew.png") });
   if (PROVIDER) {
-    // A refusal mid-trip says the key was refused, with the provider's reason, not "try again".
+    // A key refused before any offer goes back to the key step, with the provider's reason.
     model.refuseOnce = true;
     await page.click("#next-action button >> nth=0");
-    await page.waitForFunction(() => document.querySelector("#deck-title")?.textContent === "YOUR AI KEY WAS REFUSED.", null, { timeout: 30000 });
-    assert.match(await page.locator("#deck-body").innerText(), /free tier is not available/);
-    assert.match(await page.locator("#next-action").innerText(), /CHANGE THE KEY/);
+    await page.waitForFunction((name) => (document.querySelector("#key-error")?.textContent || "").startsWith(`${name} refused this key (403)`), PROVIDER.name, { timeout: 30000 });
+    assert.match(await page.locator("#key-error").innerText(), /free tier is not available/);
+    await page.waitForFunction(() => document.querySelector(".screen-key")?.checkVisibility(), null, { timeout: 10000 });
     await page.locator("#app").screenshot({ path: path.join(SHOTS, "01d-refused-mid-trip.png") });
+    await page.fill("#quick-key", PROVIDER.key);
+    await Promise.all([page.waitForNavigation({ timeout: 30000 }), page.click("#key-form button[type='submit']")]);
+    await page.waitForSelector("#friends .friend", { state: "attached" });
+    await page.waitForFunction(() => document.querySelector("#next-title")?.textContent === "Plan the weekend", null, { timeout: 15000 });
   }
   const first = await say("Plan our Lantern Isle weekend, this Friday to Sunday.");
   assert.match(first, /Lantern Ferry/);
