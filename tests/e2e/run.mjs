@@ -279,6 +279,7 @@ try {
     model.refuseOnce = true;
     await page.click("#next-action button >> nth=0");
     await page.waitForFunction((name) => (document.querySelector("#key-error")?.textContent || "").startsWith(`${name} refused this key (403)`), PROVIDER.name, { timeout: 30000 });
+    assert.ok(await page.locator("#key-error").isVisible(), "the key step shows why the key was refused");
     assert.match(await page.locator("#key-error").innerText(), /free tier is not available/);
     await page.waitForFunction(() => document.querySelector(".screen-key")?.checkVisibility(), null, { timeout: 10000 });
     await page.locator("#app").screenshot({ path: path.join(SHOTS, "01d-refused-mid-trip.png") });

@@ -1272,7 +1272,10 @@ if (typeof document !== "undefined") {
     if (view.keyRefused(App.page)) {
       // A key that stopped working before any offer came back goes back to the key step.
       const { host, status, message } = event.detail;
-      document.querySelector("#key-error").textContent = `${HuddleView.providerName(host)} refused this key (${status}): ${message || "no reason given"}`;
+      const note = document.querySelector("#key-error");
+      note.textContent = `${HuddleView.providerName(host)} refused this key (${status}): ${message || "no reason given"}`;
+      note.hidden = false;
+      document.querySelector("#assistant-status").textContent = "Paste a key that works, and Huddle connects again.";
       view.viewing = null;
       view.planning = false;
     }
