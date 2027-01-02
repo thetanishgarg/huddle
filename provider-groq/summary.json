@@ -1,0 +1,28 @@
+{
+  "result": "PASS",
+  "modelRequests": 41,
+  "consents": 11,
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found) at http://127.0.0.1:8080/trust.json",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden) at https://api.groq.com/openai/v1/models",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden) at https://api.groq.com/openai/v1/chat/completions",
+    "Failed to load resource: the server responded with a status of 404 (Not Found) at http://127.0.0.1:8080/trust.json",
+    "Failed to load resource: the server responded with a status of 404 (Not Found) at https://api.groq.com/agent-manifest.json",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden) at https://api.groq.com/openai/v1/chat/completions",
+    "Failed to load resource: the server responded with a status of 404 (Not Found) at http://127.0.0.1:8080/trust.json",
+    "Failed to load resource: the server responded with a status of 404 (Not Found) at https://api.groq.com/agent-manifest.json"
+  ],
+  "failedRequests": [
+    "404 GET http://127.0.0.1:8080/trust.json",
+    "403 GET https://api.groq.com/openai/v1/models",
+    "403 POST https://api.groq.com/openai/v1/chat/completions",
+    "404 GET http://127.0.0.1:8080/trust.json",
+    "404 GET https://api.groq.com/agent-manifest.json",
+    "403 POST https://api.groq.com/openai/v1/chat/completions",
+    "404 GET http://127.0.0.1:8080/trust.json",
+    "404 GET https://api.groq.com/agent-manifest.json",
+    "404 GET https://api.groq.com/agent-manifest.json",
+    "404 GET https://api.groq.com/agent-manifest.json",
+    "404 GET https://api.groq.com/agent-manifest.json"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "result": "PASS",
+  "modelRequests": 45,
+  "consents": 11,
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found) at http://127.0.0.1:8080/trust.json",
+    "Failed to load resource: the server responded with a status of 404 (Not Found) at http://127.0.0.1:8080/trust.json",
+    "Failed to load resource: the server responded with a status of 429 (Too Many Requests) at http://127.0.0.1:9099/v1/chat/completions"
+  ],
+  "failedRequests": [
+    "404 GET http://127.0.0.1:8080/trust.json",
+    "404 GET http://127.0.0.1:8080/trust.json",
+    "429 POST http://127.0.0.1:9099/v1/chat/completions"
+  ]
+}

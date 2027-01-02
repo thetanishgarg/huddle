@@ -1,0 +1,592 @@
+[
+  {
+    "agent": "huddle",
+    "chars": 6680,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 2,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 8109,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 4,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "Lantern Ferry Co.",
+    "chars": 4923,
+    "systemChars": 1701,
+    "toolsChars": 2921,
+    "messages": 2,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Driftwood Stays",
+    "chars": 4814,
+    "systemChars": 1711,
+    "toolsChars": 2808,
+    "messages": 2,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Sea Sprite Scooters",
+    "chars": 4747,
+    "systemChars": 1769,
+    "toolsChars": 2707,
+    "messages": 2,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Lantern Ferry Co.",
+    "chars": 6037,
+    "systemChars": 1701,
+    "toolsChars": 2921,
+    "messages": 4,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Driftwood Stays",
+    "chars": 5914,
+    "systemChars": 1711,
+    "toolsChars": 2808,
+    "messages": 4,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Sea Sprite Scooters",
+    "chars": 5786,
+    "systemChars": 1769,
+    "toolsChars": 2707,
+    "messages": 4,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 9917,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 8,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 10869,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 10,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 6945,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 4,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 9587,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 6,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 11013,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 8,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "Lantern Ferry Co.",
+    "chars": 4923,
+    "systemChars": 1701,
+    "toolsChars": 2921,
+    "messages": 2,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Driftwood Stays",
+    "chars": 4814,
+    "systemChars": 1711,
+    "toolsChars": 2808,
+    "messages": 2,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Sea Sprite Scooters",
+    "chars": 4747,
+    "systemChars": 1769,
+    "toolsChars": 2707,
+    "messages": 2,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Lantern Ferry Co.",
+    "chars": 6100,
+    "systemChars": 1701,
+    "toolsChars": 2921,
+    "messages": 4,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Driftwood Stays",
+    "chars": 5914,
+    "systemChars": 1711,
+    "toolsChars": 2808,
+    "messages": 4,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Sea Sprite Scooters",
+    "chars": 5786,
+    "systemChars": 1769,
+    "toolsChars": 2707,
+    "messages": 4,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 12754,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 12,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 14239,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 14,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 7215,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 6,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 10375,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 8,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "Driftwood Stays",
+    "chars": 4800,
+    "systemChars": 1711,
+    "toolsChars": 2808,
+    "messages": 2,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Sea Sprite Scooters",
+    "chars": 4754,
+    "systemChars": 1769,
+    "toolsChars": 2707,
+    "messages": 2,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Driftwood Stays",
+    "chars": 5904,
+    "systemChars": 1711,
+    "toolsChars": 2808,
+    "messages": 4,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Sea Sprite Scooters",
+    "chars": 5856,
+    "systemChars": 1769,
+    "toolsChars": 2707,
+    "messages": 4,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 11571,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 11,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 12579,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 13,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 7462,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 8,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 10181,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 10,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 11522,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 12,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 7572,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 10,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 11383,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 12,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  },
+  {
+    "agent": "Lantern Ferry Co.",
+    "chars": 4910,
+    "systemChars": 1701,
+    "toolsChars": 2921,
+    "messages": 2,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Driftwood Stays",
+    "chars": 4796,
+    "systemChars": 1711,
+    "toolsChars": 2808,
+    "messages": 2,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Sea Sprite Scooters",
+    "chars": 4751,
+    "systemChars": 1769,
+    "toolsChars": 2707,
+    "messages": 2,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Lantern Ferry Co.",
+    "chars": 5645,
+    "systemChars": 1701,
+    "toolsChars": 2921,
+    "messages": 4,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Driftwood Stays",
+    "chars": 5519,
+    "systemChars": 1711,
+    "toolsChars": 2808,
+    "messages": 4,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "Sea Sprite Scooters",
+    "chars": 5463,
+    "systemChars": 1769,
+    "toolsChars": 2707,
+    "messages": 4,
+    "tools": [
+      "website_get_facts",
+      "website_quote",
+      "website_answer_bid",
+      "website_book_for_group"
+    ]
+  },
+  {
+    "agent": "huddle",
+    "chars": 13161,
+    "systemChars": 2714,
+    "toolsChars": 3718,
+    "messages": 16,
+    "tools": [
+      "website_get_huddle_state",
+      "website_plan_round",
+      "website_settle_trip",
+      "website_lock_trip",
+      "lantern_ferry",
+      "driftwood_stays",
+      "sea_sprite"
+    ]
+  }
+]
