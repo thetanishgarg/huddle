@@ -110,7 +110,7 @@ context.on("response", (response) => {
 });
 page.on("console", (message) => {
   if (message.type() === "error") {
-    consoleErrors.push(message.text());
+    consoleErrors.push(`${message.text()} at ${message.location()?.url || "?"}`);
   }
 });
 // Every request to a seller's origin, in order, with what had been allowed by then.
