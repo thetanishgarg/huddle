@@ -629,7 +629,7 @@ class HuddleView {
       const response = await fetch(`${router.replace(/\/$/, "")}/chat/completions`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ model: model, messages: [{ role: "user", content: "Reply with the word OK." }], max_tokens: 5 }),
+        body: JSON.stringify({ model: model, messages: [{ role: "user", content: "Reply with the word OK." }], max_tokens: 64 }),
       });
       if (response.ok || response.status === 429) {
         return { ok: true };

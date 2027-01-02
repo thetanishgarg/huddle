@@ -101,6 +101,13 @@ if (PROVIDER) {
 }
 const page = await context.newPage();
 const consoleErrors = [];
+// Every request that failed, with its address, so a 404 can be traced to its file.
+const failedRequests = [];
+context.on("response", (response) => {
+  if (response.status() >= 400) {
+    failedRequests.push(`${response.status()} ${response.request().method()} ${response.url().split("?")[0]}`);
+  }
+});
 page.on("console", (message) => {
   if (message.type() === "error") {
     consoleErrors.push(message.text());
@@ -461,7 +468,7 @@ try {
   await writeFile(path.join(SHOTS, "requests.json"), JSON.stringify(sizes, null, 2));
   await writeFile(path.join(SHOTS, "request-sample.json"), model.requests[0] || "");
   await writeFile(path.join(SHOTS, "request-sample-seller.json"), model.requests.find((raw) => !raw.includes("planner on the Huddle")) || "");
-  await writeFile(path.join(SHOTS, "summary.json"), JSON.stringify({ result: "PASS", modelRequests: model.requests.length, consents: allowed, consoleErrors }, null, 2));
+  await writeFile(path.join(SHOTS, "summary.json"), JSON.stringify({ result: "PASS", modelRequests: model.requests.length, consents: allowed, consoleErrors, failedRequests }, null, 2));
 } catch (error) {
   await shot("failure").catch(() => {});
   await writeFile(path.join(SHOTS, "chat.txt"), await page.locator("#ns-msgs").innerText().catch(() => "")).catch(() => {});
